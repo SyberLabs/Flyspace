@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=22.12.0"
   },
   "scripts": {
     "dev": "next dev -H 127.0.0.1",
@@ -60,7 +60,7 @@
     "vinext": "1.4.7",
     "vite": "8.4.0",
     "vitest": "^5.1.2",
-    "wrangler": "^4.141.0"
+    "wrangler": "^4.168.0"
   },
   "type": "module",
   "optionalDependencies": {
