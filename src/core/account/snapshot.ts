@@ -1,7 +1,7 @@
 import { useBlockStore, BLOCK_INSTANCE_SHAPE } from '../stores/blockStore';
 import { useWireStore, DATA_WIRE_SHAPE } from '../stores/wireStore';
 import { useShellStore, SHELL_CONFIG_SHAPE, SHELL_BLOCK_SHAPE } from '../stores/shellStore';
-import { useMindStore, LLM_CONFIG_SHAPE, GRAPH_SHAPE, PERSONA_SHAPE, CONTEXT_POOL_SHAPE, CONTEXT_ENTRY_SHAPE } from '../stores/mindStore';
+import { useMindStore, PERSONA_SHAPE, CONTEXT_POOL_SHAPE, CONTEXT_ENTRY_SHAPE } from '../stores/mindStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useCapabilityStore } from '../capabilities/store';
 import { fieldError, type FieldSpec } from '../vault/hydration';
@@ -18,7 +18,7 @@ export function captureLiveStores(): OmniVaultExport {
         'omni-blocks': envelope({ blocks: blocks.blocks, activeShellId: blocks.activeShellId }, 2),
         'omni-wires': envelope({ wires: wires.wires }, 2),
         'omni-shells': envelope({ shells: shells.shells, activeShellId: shells.activeShellId, hotkeySlots: shells.hotkeySlots, currentPersona: shells.currentPersona, currentAesthetic: shells.currentAesthetic }, 1),
-        'omni-mind': envelope({ llmConfig: mind.llmConfig, graph: mind.graph, personas: mind.personas, activePersonaId: mind.activePersonaId, contextPools: mind.contextPools }, 1),
+        'omni-mind': envelope({ personas: mind.personas, activePersonaId: mind.activePersonaId, contextPools: mind.contextPools }, 1),
         'omni-settings': envelope({ useMockData: settings.useMockData, gridSnapping: settings.gridSnapping, gridSize: settings.gridSize }, 1),
         'omni-capabilities': envelope({ manifests: capabilities.manifests, stale: capabilities.stale }, 2)
     } };
@@ -48,7 +48,7 @@ export function validateStoreEnvelopes(snapshot: OmniVaultExport): void {
     records(shells.shells, SHELL_CONFIG_SHAPE, 'shells');
     for (const shell of shells.shells as Record<string, unknown>[]) { records(shell.blocks, SHELL_BLOCK_SHAPE, 'shell.blocks'); records(shell.wires, DATA_WIRE_SHAPE, 'shell.wires'); }
     const mind = states['omni-mind'];
-    check(mind.llmConfig, LLM_CONFIG_SHAPE, 'llmConfig'); check(mind.graph, GRAPH_SHAPE, 'graph'); check(mind.activePersonaId, 'string|null', 'activePersonaId');
+    check(mind.activePersonaId, 'string|null', 'activePersonaId');
     records(mind.personas, PERSONA_SHAPE, 'personas'); records(mind.contextPools, CONTEXT_POOL_SHAPE, 'contextPools');
     for (const pool of mind.contextPools as Record<string, unknown>[]) records(pool.entries, CONTEXT_ENTRY_SHAPE, 'pool.entries');
     check(states['omni-settings'], { useMockData: 'boolean', gridSnapping: 'boolean', gridSize: 'number' }, 'settings');

@@ -18,17 +18,10 @@ function hasBlocksInScope(): boolean {
     return wired || shellBlocks.some(block => isPinned(block.instance_id));
 }
 
-/** The message to show, leaving the Mind's status as the attempt left it. */
+/** Why the Mind cannot think right now. */
 export function thinkInPreview(question?: string): string {
     const mind = useMindStore.getState();
-    if (!mind.personas.some(persona => persona.id === mind.activePersonaId)) {
-        mind.setStatus('error');
-        return 'No active persona';
-    }
-    if (!hasBlocksInScope() && !question?.trim()) {
-        mind.setStatus('ready');
-        return NO_SCOPE_ERROR;
-    }
-    mind.setStatus('error');
+    if (!mind.personas.some(persona => persona.id === mind.activePersonaId)) return 'No active persona';
+    if (!hasBlocksInScope() && !question?.trim()) return NO_SCOPE_ERROR;
     return PREVIEW_AI_OFF_MESSAGE;
 }
