@@ -21,7 +21,8 @@ import {
     type TypedValue
 } from './project';
 import type { CapabilityManifest } from './manifest';
-import { isRecord, validateValue } from './valueType';
+import { validateValue } from './valueType';
+import { isRecord } from '@/lib/utils';
 import { toJsonValue } from './jsonValue';
 import { newId } from '../id';
 

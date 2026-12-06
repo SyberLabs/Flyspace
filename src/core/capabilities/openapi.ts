@@ -13,7 +13,6 @@ import {
     effectForMethod,
     isInputHint,
     isInputName,
-    isRecord,
     sealManifest,
     validateManifest,
     MAX_AUTH_HINT,
@@ -22,6 +21,7 @@ import {
     type CapabilityManifest,
     type HttpMethod
 } from './manifest';
+import { isRecord } from '@/lib/utils';
 import type { ValueType } from './valueType';
 
 const METHODS: HttpMethod[] = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'];

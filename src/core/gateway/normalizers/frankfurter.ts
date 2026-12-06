@@ -10,6 +10,7 @@ import {
     createOmniData,
     createOmniError
 } from '../omnidata.schema';
+import { isRecord } from '@/lib/utils';
 
 interface FrankfurterResponse {
     amount?: number;
@@ -17,10 +18,6 @@ interface FrankfurterResponse {
     date?: string;
     rates?: Record<string, number>;
     error?: string | { message?: string };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export const frankfurterNormalizer: ApiTypeDefinition<FrankfurterResponse> = {

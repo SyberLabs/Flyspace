@@ -7,6 +7,7 @@ import { canonicalize, sha256 } from './hash';
 import { canonicalCapabilityId, credentialSlot } from './identity';
 import { destinationUrlErrors } from './egress';
 import { validateValueType, type Primitive, type ValueType } from './valueType';
+import { isRecord } from '@/lib/utils';
 
 const CAPABILITY_MANIFEST_VERSION = 1 as const;
 
@@ -116,8 +117,6 @@ const MAX_OAUTH_SCOPES = 20;
 const MAX_MANIFEST_INPUTS = 64;
 const OAUTH_SCOPE_PATTERN = /^[\x21\x23-\x5B\x5D-\x7E]{1,200}$/;
 
-
-
 const ID_PATTERN = /^cap_[a-z0-9_]{1,80}$/;
 const SECRET_REF_PATTERN = /^[A-Za-z0-9_.:-]{1,64}$/;
 export const MAX_AUTH_HINT = 300;
@@ -173,10 +172,6 @@ export const DENIED_HEADER_NAMES: ReadonlySet<string> = new Set([
  */
 function isDeniedHeaderName(name: string): boolean {
     return name.startsWith(':') || DENIED_HEADER_NAMES.has(name.toLowerCase());
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export function effectForMethod(method: HttpMethod): CapabilityEffect {
@@ -352,7 +347,6 @@ function validateHttpUrl(baseUrl: string, errors: string[], hostCreated: boolean
     }
 }
 
-
 export function validateManifest(input: unknown, options: ManifestValidationOptions = {}): ManifestValidation {
     const errors: string[] = [];
     if (!isRecord(input)) return { ok: false, errors: ['manifest must be an object'] };
@@ -405,7 +399,6 @@ export function validateManifest(input: unknown, options: ManifestValidationOpti
             errors.push('source.operationId must be a short string');
         }
     }
-
 
     validateAuth(input.auth, errors);
 
@@ -545,7 +538,6 @@ export function validateManifest(input: unknown, options: ManifestValidationOpti
     if (typeof input.digest !== 'string' || !/^[a-f0-9]{64}$/.test(input.digest)) {
         errors.push('digest must be a sha256 hex string');
     }
-
 
     if (errors.length === 0 && isRecord(input.transport)) {
         const transport = input.transport as CapabilityTransport;

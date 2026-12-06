@@ -49,3 +49,7 @@ export function formatCurrency(amount: number, currency: string = 'USD'): string
 export function snapToGrid(value: number, gridSize: number): number {
     return Math.round(value / gridSize) * gridSize;
 }
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}

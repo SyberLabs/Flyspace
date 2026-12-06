@@ -4,7 +4,8 @@
 
 import { createOmniData, createOmniError, type OmniData, type OmniItem } from '../gateway/omnidata.schema';
 import type { CapabilityManifest } from './manifest';
-import { isRecord, type ValueType } from './valueType';
+import type { ValueType } from './valueType';
+import { isRecord } from '@/lib/utils';
 
 export interface TypedValue {
     schema: ValueType;

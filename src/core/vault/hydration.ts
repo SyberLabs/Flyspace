@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils';
 // ============================================
 // PROJECT OMNI: OMNIVAULT — HYDRATION ADMISSION
 // A record read back from the vault is checked against its schema before it
@@ -31,10 +32,6 @@ interface ShapeSpec {
 export type Shape<T> = {
     readonly [K in keyof T as undefined extends T[K] ? never : K]: FieldSpec;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function describe(value: unknown): string {
     if (value === null) return 'null';

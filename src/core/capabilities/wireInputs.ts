@@ -7,7 +7,8 @@ import { useWireStore } from '../stores/wireStore';
 import type { WireProjection } from './compatibility';
 import type { CapabilityManifest } from './manifest';
 import { readCapability } from './state';
-import { isRecord, validateValue } from './valueType';
+import { validateValue } from './valueType';
+import { isRecord } from '@/lib/utils';
 
 export function resolveWiredInputs(instanceId: string): Record<string, unknown> {
     const block = useBlockStore.getState().getBlock(instanceId);

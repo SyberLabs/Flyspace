@@ -9,6 +9,7 @@ import {
     createOmniData,
     createOmniError
 } from '../omnidata.schema';
+import { isRecord } from '@/lib/utils';
 
 interface OpenMeteoResponse {
     latitude?: number;
@@ -28,10 +29,6 @@ interface OpenMeteoResponse {
         precipitation_sum?: number[];
     };
     error?: boolean | { message?: string };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export const openmeteoNormalizer: ApiTypeDefinition<OpenMeteoResponse> = {

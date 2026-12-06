@@ -1,15 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { isRecord } from '@/lib/utils';
 
 /** How many rows of a list, or fields of a record, show before "show all". */
 const PREVIEW_ROWS = 8;
 /** A raw response bigger than this is cut in the raw view. */
 const RAW_LIMIT = 20_000;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /** `temp_f` → `Temp f`, `windSpeed` → `Wind speed`. */
 function labelOf(key: string): string {

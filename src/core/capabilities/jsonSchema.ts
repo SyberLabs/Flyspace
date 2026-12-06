@@ -6,7 +6,8 @@
 // honest, and an `any` source is never assignable to a typed input, so it
 // cannot carry an unknown value into a typed wire.
 
-import { isRecord, type ValueType } from './valueType';
+import type { ValueType } from './valueType';
+import { isRecord } from '@/lib/utils';
 
 const MAX_DEPTH = 24;
 
