@@ -52,7 +52,7 @@ export function BlockCard({
 }: BlockCardProps) {
     const [isHovered, setIsHovered] = useState(false);
 
-    const statusColor = getStatusColor(block.status);
+    const statusColor = STATUS_COLOR[block.status] ?? 'var(--text-muted)';
 
     // Get ports for this block
     const inputPorts = getInputPorts(block.schema);
@@ -224,12 +224,10 @@ export function BlockCard({
     );
 }
 
-function getStatusColor(status: ConnectionStatus): string {
-    switch (status) {
-        case 'connected': return 'var(--truth-green)';
-        case 'connecting': return 'var(--truth-amber)';
-        case 'error': return 'var(--truth-red)';
-        case 'paused': return 'var(--citadel-secondary)';
-        default: return 'var(--text-muted)';
-    }
-}
+const STATUS_COLOR: Record<ConnectionStatus, string> = {
+    connected: 'var(--truth-green)',
+    connecting: 'var(--truth-amber)',
+    error: 'var(--truth-red)',
+    paused: 'var(--citadel-secondary)',
+    disconnected: 'var(--text-muted)'
+};

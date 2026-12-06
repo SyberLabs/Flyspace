@@ -1,4 +1,3 @@
-import React from 'react';
 import { useMindStore } from '@/core/stores';
 import { ContextEntryType } from '@/core/schemas/mind.schema';
 

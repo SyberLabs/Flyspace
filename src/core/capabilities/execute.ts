@@ -262,8 +262,6 @@ export async function executeCapability(
             auth.query,
             options.fetchImpl ?? fetch,
             options.signal,
-            idempotencyKey,
-            auth.secret,
             () => {
                 dispatched = true;
                 markExecutionDispatched(runId);
@@ -390,12 +388,10 @@ async function dispatch(
     authQuery: Record<string, string>,
     fetchImpl: typeof fetch,
     signal: AbortSignal | undefined,
-    idempotencyKey: string,
-    secret: string | undefined,
     markDispatched: () => void
 ): Promise<Step> {
     if (manifest.transport.kind === 'http') {
-        return executeHttp(manifest, run, authHeaders, authQuery, fetchImpl, signal, idempotencyKey, secret, markDispatched);
+        return executeHttp(manifest, run, authHeaders, authQuery, fetchImpl, signal, markDispatched);
     }
     markDispatched();
     return executeLocal(manifest, run.args, signal);
@@ -412,8 +408,6 @@ async function executeHttp(
     authQuery: Record<string, string>,
     fetchImpl: typeof fetch,
     signal: AbortSignal | undefined,
-    idempotencyKey: string,
-    secret: string | undefined,
     markDispatched: () => void
 ): Promise<Step> {
     if (manifest.transport.kind !== 'http' || !run.http) {

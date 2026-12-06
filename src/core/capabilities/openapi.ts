@@ -141,7 +141,7 @@ function operationTitles(paths: Record<string, unknown>): Map<string, string> {
         // Only literal segments count as shared: a path parameter is part of
         // what the caller must supply, so it stays in every suffix.
         while (segments.every(s => shared < s.length && s[shared] === segments[0][shared] && !s[shared].startsWith('{'))) shared++;
-        const suffixes = group.map((op, i) => segments[i].slice(shared).join('/') || segments[i].at(-1) || '/');
+        const suffixes = group.map((_op, i) => segments[i].slice(shared).join('/') || segments[i].at(-1) || '/');
         const suffixCounts = new Map<string, number>();
         for (const suffix of suffixes) suffixCounts.set(suffix, (suffixCounts.get(suffix) ?? 0) + 1);
         group.forEach((op, i) => {
@@ -173,7 +173,7 @@ function compileOperation(args: {
     const auth = resolveAuth(args.spec, args.operation, args.baseUrl, effectChoice.effect);
     if ('error' in auth) return auth;
 
-    const collected = collectInputs(args.spec, args.path, args.pathItem, args.operation, args.method);
+    const collected = collectInputs(args.spec, args.pathItem, args.operation, args.method);
     if ('error' in collected) return collected;
     const keyed = auth.auth.kind === 'none' ? keyFromParameter(collected.inputs, args.baseUrl) : null;
     const inputs = keyed ? { inputs: keyed.inputs } : collected;
@@ -423,7 +423,6 @@ function schemeToAuth(baseUrl: string, name: string, scheme: Record<string, unkn
 
 function collectInputs(
     spec: Record<string, unknown>,
-    path: string,
     pathItem: Record<string, unknown>,
     operation: Record<string, unknown>,
     method: HttpMethod

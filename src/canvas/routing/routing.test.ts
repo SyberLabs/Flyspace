@@ -6,9 +6,10 @@ const EPS = 1e-6;
 
 /** Small deterministic PRNG so property tests are reproducible. */
 function rng(seed: number): () => number {
+    let state = seed;
     return () => {
-        seed = (seed * 1664525 + 1013904223) >>> 0;
-        return seed / 4294967296;
+        state = (state * 1664525 + 1013904223) >>> 0;
+        return state / 4294967296;
     };
 }
 

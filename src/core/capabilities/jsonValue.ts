@@ -33,6 +33,8 @@ function copy(value: unknown, path: string, depth: number, ancestors: Set<object
         case 'function':
         case 'symbol':
             return { error: `${path} is a ${typeof value}, which JSON cannot carry` };
+        case 'object':
+            break;
     }
     if (value === null) return { value: null };
     const object = value as object;

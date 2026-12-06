@@ -22,7 +22,7 @@ interface BlockErrorBoundaryState {
 }
 
 export class BlockErrorBoundary extends Component<BlockErrorBoundaryProps, BlockErrorBoundaryState> {
-    state: BlockErrorBoundaryState = { error: null };
+    override state: BlockErrorBoundaryState = { error: null };
 
     static getDerivedStateFromError(error: Error): BlockErrorBoundaryState {
         return { error };
@@ -32,7 +32,7 @@ export class BlockErrorBoundary extends Component<BlockErrorBoundaryProps, Block
         this.setState({ error: null });
     };
 
-    render() {
+    override render() {
         if (this.state.error) {
             return (
                 <div
