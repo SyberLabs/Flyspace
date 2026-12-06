@@ -69,11 +69,10 @@ function buildMetrics(data: WorldBankSeriesItem[]): OmniMetrics | null {
  */
 export const worldbankNormalizer: ApiTypeDefinition<WorldBankResponse | { message?: unknown }> = {
     category: 'market_data',
-    displayName: 'World Bank',
     cacheTtlMs: 60 * 60 * 1000,
     rateLimitMs: 1000,
 
-    fetchFn: async (_apiKey, params) => {
+    fetchFn: async (params) => {
         const indicator = String(params?.indicator ?? params?.indicator_id ?? 'NY.GDP.MKTP.CD').trim();
         const country = String(params?.country ?? 'USA').trim();
         const perPage = params?.per_page ?? params?.perPage ?? 60;

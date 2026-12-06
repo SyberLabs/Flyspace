@@ -5,19 +5,38 @@
 // ============================================
 
 import { motion } from 'framer-motion';
-import { TrendingUp, TrendingDown, RefreshCw, Pause, Play } from 'lucide-react';
+import { TrendingUp, TrendingDown, RefreshCw } from 'lucide-react';
 import { PolymarketMarket } from '@/core/schemas/block.schema';
-import { formatProbability, formatCurrency, formatRelativeTime, cn } from '@/lib/utils';
-import { BlockBodyState } from './BlockSetupCard';
+import { formatProbability, formatCurrency, formatRelativeTime } from '@/lib/utils';
+import { BlockBodyState, StatusDot } from './BlockSetupCard';
+import { itemsOf } from '@/blocks/truth/useFeedBlock';
+import type { OmniData } from '@/core/gateway';
+
+export function toMarkets(data: OmniData | null): PolymarketMarket[] {
+    return itemsOf(data).map(item => {
+        const yes = (item.metadata?.probability as number) || 0.5;
+        return {
+            id: item.id,
+            question: item.title,
+            description: item.description,
+            outcomes: [
+                { id: `${item.id}-yes`, name: 'Yes', probability: yes },
+                { id: `${item.id}-no`, name: 'No', probability: 1 - yes }
+            ],
+            volume: (item.metadata?.volume as number) || 0,
+            liquidity: (item.metadata?.liquidity as number) || 0,
+            endDate: (item.metadata?.endDate as string) || '',
+            category: item.tags?.[0] || 'General',
+            tags: item.tags || ['prediction']
+        };
+    });
+}
 
 interface PolymarketViewProps {
     markets: PolymarketMarket[];
     status: string;
     lastUpdated: number | null;
     onRefresh?: () => void;
-    onPause?: () => void;
-    onResume?: () => void;
-    isPaused?: boolean;
     error?: string | null;
 }
 
@@ -26,9 +45,6 @@ export function PolymarketView({
     status,
     lastUpdated,
     onRefresh,
-    onPause,
-    onResume,
-    isPaused,
     error
 }: PolymarketViewProps) {
     return (
@@ -36,13 +52,7 @@ export function PolymarketView({
             {/* Header Controls */}
             <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--citadel-border)]">
                 <div className="flex items-center gap-2">
-                    <div className={cn(
-                        "w-2 h-2 rounded-full",
-                        status === 'connected' ? "bg-[var(--truth-green)]" :
-                            status === 'connecting' ? "bg-[var(--truth-amber)] animate-pulse" :
-                                status === 'error' ? "bg-[var(--truth-red)]" :
-                                    "bg-[var(--text-muted)]"
-                    )} />
+                    <StatusDot status={status} />
                     <span className="text-xs text-[var(--text-muted)]">
                         {status === 'connected' && lastUpdated
                             ? formatRelativeTime(lastUpdated)
@@ -50,15 +60,6 @@ export function PolymarketView({
                     </span>
                 </div>
                 <div className="flex items-center gap-1">
-                    {isPaused ? (
-                        <button onClick={onResume} className="btn-ghost p-1.5 rounded-md">
-                            <Play className="w-3.5 h-3.5" />
-                        </button>
-                    ) : (
-                        <button onClick={onPause} className="btn-ghost p-1.5 rounded-md">
-                            <Pause className="w-3.5 h-3.5" />
-                        </button>
-                    )}
                     <button onClick={onRefresh} className="btn-ghost p-1.5 rounded-md">
                         <RefreshCw className="w-3.5 h-3.5" />
                     </button>

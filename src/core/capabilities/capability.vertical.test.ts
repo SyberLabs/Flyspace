@@ -28,7 +28,6 @@ import { capabilitySecrets } from './secrets';
 import { blockRegistry } from '../registry/BlockRegistry';
 import { useBlockStore } from '../stores/blockStore';
 import { useWireStore } from '../stores/wireStore';
-import { wireService } from '../services/wire.service';
 
 const SPEC = {
     openapi: '3.0.3',
@@ -295,13 +294,13 @@ describe('capability compiler', () => {
         const personaSchema = blockRegistry.get('persona_analyst');
         const personaId = useBlockStore.getState().addBlock(personaSchema!, { x: 400, y: 0 });
         await runInstalledCapability(instanceId);
-        const wireId = wireService.createWire(instanceId, personaId);
+        const wireId = useWireStore.getState().addWire(instanceId, personaId);
         expect(wireId).not.toBe('');
         expect(JSON.stringify(useBlockStore.getState().getBlock(instanceId)?.data)).toContain('Hello from the board');
         expect(useWireStore.getState().getWiresToBlock(personaId).map(wire => wire.id)).toContain(wireId);
 
         const catalogSource = useBlockStore.getState().addBlock(blockRegistry.get('hackernews_feed')!, { x: 0, y: 200 });
-        expect(wireService.createWire(catalogSource, personaId)).not.toBe('');
+        expect(useWireStore.getState().addWire(catalogSource, personaId)).not.toBe('');
 
         const listId = byOp('listPosts').id;
         expect(uninstallCapability(listId)).toBe(true);

@@ -10,7 +10,6 @@ import {
     createOmniData,
     createOmniError
 } from '../omnidata.schema';
-import { debug } from '../../debug';
 
 /**
  * CoinGecko coin data from /coins/markets endpoint
@@ -55,22 +54,17 @@ type CoinGeckoRawResponse = CoinGeckoCoin[] | { error?: string };
  */
 export const coingeckoNormalizer: ApiTypeDefinition<CoinGeckoRawResponse> = {
     category: 'market_data',
-    displayName: 'CoinGecko',
     cacheTtlMs: 60 * 1000,  // 1 minute cache (API rate limited)
     rateLimitMs: 10 * 1000, // 10 seconds between calls (conservative)
 
-    fetchFn: async (_apiKey, params) => {
+    fetchFn: async (params) => {
         const limit = (params?.limit as number) || 50;
         const currency = (params?.currency as string) || 'usd';
-
-        debug('[CoinGecko] 🎯 Starting fetch...', { limit, currency });
 
         try {
             // CoinGecko public API - no auth needed
             // Using /coins/markets for rich market data
             const url = `https://api.coingecko.com/api/v3/coins/markets?vs_currency=${currency}&order=market_cap_desc&per_page=${limit}&page=1&sparkline=false&price_change_percentage=24h`;
-
-            debug('[CoinGecko] 📡 Fetching from:', url);
 
             const response = await fetch(url, {
                 headers: {
@@ -78,12 +72,9 @@ export const coingeckoNormalizer: ApiTypeDefinition<CoinGeckoRawResponse> = {
                 }
             });
 
-            debug('[CoinGecko] 📥 Response status:', response.status, response.statusText);
-
             if (!response.ok) {
                 // CoinGecko returns 429 for rate limits
                 if (response.status === 429) {
-                    debug('[CoinGecko] ⚠️ Rate limited');
                     return { error: 'Rate limited - please wait before retrying' };
                 }
                 throw new Error(`CoinGecko API error: ${response.status}`);
@@ -91,33 +82,19 @@ export const coingeckoNormalizer: ApiTypeDefinition<CoinGeckoRawResponse> = {
 
             const data = await response.json();
 
-            debug('[CoinGecko] ✅ Data received:', {
-                isArray: Array.isArray(data),
-                count: Array.isArray(data) ? data.length : 0
-            });
-
             if (Array.isArray(data) && data.length > 0) {
-                debug('[CoinGecko] 🔍 First coin:', {
-                    id: data[0].id,
-                    name: data[0].name,
-                    price: data[0].current_price,
-                    change24h: data[0].price_change_percentage_24h
-                });
             }
 
             return data;
         } catch (error) {
-            debug('[CoinGecko] ⚠️ Fetch error:', error);
             return { error: error instanceof Error ? error.message : 'Unknown error' };
         }
     },
 
     normalizeFn: (raw) => {
-        debug('[CoinGecko] 🔄 Normalizing response...');
 
         // Handle error response
         if (!Array.isArray(raw) && 'error' in raw && raw.error) {
-            debug('[CoinGecko] ⚠️ API returned error:', raw.error);
             return createOmniError('coingecko', 'market_data', {
                 code: 'API_ERROR',
                 message: raw.error,
@@ -126,10 +103,8 @@ export const coingeckoNormalizer: ApiTypeDefinition<CoinGeckoRawResponse> = {
         }
 
         const coins = raw as CoinGeckoCoin[];
-        debug('[CoinGecko] 📊 Processing', coins.length, 'coins');
 
         if (coins.length === 0) {
-            debug('[CoinGecko] ⚠️ No coins received');
             return createOmniData('coingecko', 'market_data', { items: [] }, 60000);
         }
 
@@ -172,14 +147,7 @@ export const coingeckoNormalizer: ApiTypeDefinition<CoinGeckoRawResponse> = {
             };
         });
 
-        debug('[CoinGecko] ✅ Normalized', items.length, 'items');
         if (items.length > 0) {
-            debug('[CoinGecko] 🔍 First normalized item:', {
-                id: items[0].id,
-                title: items[0].title,
-                price: items[0].metadata?.price,
-                change: items[0].metadata?.priceChangePercent24h
-            });
         }
 
         return createOmniData('coingecko', 'market_data', { items }, 60000);

@@ -104,14 +104,6 @@ export const MUTATION_INVENTORY: InventoryEntry[] = [
         ]
     },
     {
-        file: 'src/core/services/wire.service.ts',
-        routed: [],
-        exceptions: [
-            { write: 'createWire', in: 'WireService.createWire', reason: 'the wire admission service the engine calls; not a user action' },
-            { write: 'addWire', in: 'WireService.createWire', reason: 'wireStore.addWire runs admitConnection' }
-        ]
-    },
-    {
         file: 'src/core/capabilities/registry.ts',
         routed: [],
         exceptions: [
@@ -127,7 +119,7 @@ export const MUTATION_INVENTORY: InventoryEntry[] = [
             { write: 'addBlock', in: 'createStoreMutator.add', reason: 'the engine CanvasMutator' },
             { write: 'removeBlock', in: 'createStoreMutator.remove', reason: 'the engine CanvasMutator' },
             { write: 'replaceWiresForShell', in: 'createStoreMutator.restore', reason: 'the engine CanvasMutator (undo of delete re-admits wires)' },
-            { write: 'createWire', in: 'createStoreMutator.connect', reason: 'the engine CanvasMutator' },
+            { write: 'addWire', in: 'createStoreMutator.connect', reason: 'the engine CanvasMutator; wireStore.addWire runs admitConnection' },
             { write: 'removeWire', in: 'createStoreMutator.disconnect', reason: 'the engine CanvasMutator' },
             { write: 'setActiveShell', in: 'createStoreMutator.openShell', reason: 'the engine CanvasMutator' },
             { write: 'loadShell', in: 'createStoreMutator.openShell', reason: 'the engine CanvasMutator' },

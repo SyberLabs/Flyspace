@@ -15,7 +15,6 @@ import { openSpeechSession, runSpeechHandler, setSpeechEngine } from './speech';
 import { blockRegistry } from '../registry/BlockRegistry';
 import { useBlockStore } from '../stores/blockStore';
 import { useWireStore } from '../stores/wireStore';
-import { wireService } from '../services/wire.service';
 
 const BOARD = {
     openapi: '3.0.3',
@@ -194,7 +193,7 @@ describe('capability production boundaries', () => {
         installProposal(list);
         const sourceId = useBlockStore.getState().addBlock(blockRegistry.get(list.id)!, { x: 0, y: 0 });
         const speakId = useBlockStore.getState().addBlock(blockRegistry.get('cap_speech_speak')!, { x: 40, y: 0 });
-        const wireId = wireService.createWire(sourceId, speakId);
+        const wireId = useWireStore.getState().addWire(sourceId, speakId);
         expect(wireId).not.toBe('');
         expect(useWireStore.getState().wires.find(w => w.id === wireId)?.projection).toEqual({ kind: 'join_titles' });
 

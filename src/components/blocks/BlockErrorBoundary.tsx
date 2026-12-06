@@ -8,9 +8,8 @@
 // user can retry or remove the crashed block.
 // ============================================
 
-import React, { Component, type ReactNode } from 'react';
+import { Component, type ReactNode } from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
-import { debug } from '@/core/debug';
 
 interface BlockErrorBoundaryProps {
     /** Display name of the block, for the fallback message */
@@ -27,10 +26,6 @@ export class BlockErrorBoundary extends Component<BlockErrorBoundaryProps, Block
 
     static getDerivedStateFromError(error: Error): BlockErrorBoundaryState {
         return { error };
-    }
-
-    componentDidCatch(error: Error, info: React.ErrorInfo) {
-        debug(`[BlockErrorBoundary] "${this.props.blockName}" crashed:`, error, info.componentStack);
     }
 
     private handleRetry = () => {

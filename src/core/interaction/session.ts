@@ -5,7 +5,6 @@ import { useBlockStore } from '@/core/stores/blockStore';
 import { useMindStore } from '@/core/stores/mindStore';
 import { useShellStore } from '@/core/stores/shellStore';
 import { useWireStore } from '@/core/stores/wireStore';
-import { wireService } from '@/core/services/wire.service';
 import { getShellTemplate, SHELL_TEMPLATES } from '@/core/shells/templates';
 import type { BlockInstance } from '@/core/schemas/block.schema';
 import { InteractionEngine, type CanvasMutator } from './engine';
@@ -70,7 +69,7 @@ function createStoreMutator(): CanvasMutator {
         },
         connect(sourceId, targetId) {
             const existed = useWireStore.getState().wireExists(sourceId, targetId);
-            const wireId = wireService.createWire(sourceId, targetId);
+            const wireId = useWireStore.getState().addWire(sourceId, targetId);
             if (!wireId) {
                 return { ok: false, reason: useWireStore.getState().lastAdmissionRefusal ?? 'refused' };
             }

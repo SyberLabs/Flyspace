@@ -25,11 +25,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export const frankfurterNormalizer: ApiTypeDefinition<FrankfurterResponse> = {
     category: 'market_data',
-    displayName: 'Frankfurter FX',
     cacheTtlMs: 60 * 60 * 1000,
     rateLimitMs: 2000,
 
-    fetchFn: async (_apiKey, params) => {
+    fetchFn: async (params) => {
         const query = new URLSearchParams({ provider: 'frankfurter' });
         if (params?.from != null) query.set('from', String(params.from));
         try {

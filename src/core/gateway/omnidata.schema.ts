@@ -33,9 +33,6 @@ interface OmniSource {
 
     /** When this data expires (for caching) */
     expiresAt: number;
-
-    /** Whether data is from cache */
-    fromCache?: boolean;
 }
 
 /**
@@ -133,41 +130,14 @@ export interface OmniData {
     };
 }
 
-/**
- * API type definition for the gateway
- */
+/** How the gateway fetches and normalizes one API. */
 export interface ApiTypeDefinition<TRaw = unknown> {
-    /** API category */
     category: ApiCategory;
-
-    /** Human-readable name */
-    displayName: string;
-
-    /** Default cache TTL in milliseconds */
     cacheTtlMs: number;
-
-    /** Minimum time between requests in milliseconds */
+    /** Minimum time between requests. */
     rateLimitMs: number;
-
-    /** Function to fetch raw data */
-    fetchFn: (apiKey: string, params?: Record<string, unknown>) => Promise<TRaw>;
-
-    /** Function to normalize raw data to OmniData */
+    fetchFn: (params?: Record<string, unknown>) => Promise<TRaw>;
     normalizeFn: (raw: TRaw) => OmniData;
-}
-
-/**
- * Gateway subscription callback
- */
-export type OmniDataCallback = (data: OmniData) => void;
-
-/**
- * Subscription entry
- */
-export interface GatewaySubscription {
-    apiId: string;
-    blockId: string;
-    callback: OmniDataCallback;
 }
 
 /**

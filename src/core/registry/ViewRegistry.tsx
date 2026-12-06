@@ -1,16 +1,11 @@
 import React, { useState } from 'react';
-import { PolymarketView } from '@/components/blocks/PolymarketView';
-import { CryptoView } from '@/components/blocks/CryptoView';
-import { HNView } from '@/components/blocks/HNView';
+import { PolymarketView, toMarkets } from '@/components/blocks/PolymarketView';
+import { CryptoView, toCryptoAssets } from '@/components/blocks/CryptoView';
+import { HNView, toHNStories } from '@/components/blocks/HNView';
 import { OpenAlexView } from '@/components/blocks/OpenAlexView';
-import { WorldBankView } from '@/components/blocks/WorldBankView';
+import { WorldBankView, toWorldBank, hasWorldBank } from '@/components/blocks/WorldBankView';
 import { OmniFeedView } from '@/components/blocks/OmniFeedView';
-import { usePolymarketBlock } from '@/blocks/truth/PolymarketBlock';
-import { useCoinGeckoBlock } from '@/blocks/truth/CoinGeckoBlock';
-import { useHackerNewsBlock } from '@/blocks/truth/HackerNewsBlock';
-import { useOpenAlexBlock } from '@/blocks/truth/OpenAlexBlock';
-import { useWorldBankBlock } from '@/blocks/truth/WorldBankBlock';
-import { useOmniFeedBlock } from '@/blocks/truth/OmniFeedBlock';
+import { useFeedBlock, toItems, hasItems, hasEntries } from '@/blocks/truth/useFeedBlock';
 import { API_CATALOG } from '@/core/schemas/api.schema';
 import { TextBlockView } from '@/blocks/workspace/TextBlock';
 import { PersonaBlockView } from '@/blocks/persona/PersonaBlock';
@@ -23,63 +18,28 @@ function storedParams(instanceId: string): Record<string, unknown> | undefined {
     return useBlockStore.getState().getBlock(instanceId)?.params;
 }
 
-// ============================================
-// BLOCK WRAPPERS
-// Connects Hooks (Logic) to Views (UI)
-// ============================================
+const FAST: Record<string, readonly [number, number]> = {
+    polymarket: [5_000, 60_000],
+    coingecko: [10_000, 60_000],
+    hackernews: [30_000, 300_000],
+    openalex: [30_000, 600_000],
+    worldbank: [30_000, 3_600_000],
+    feed: [60_000, 600_000]
+};
 
 function PolymarketBlockContent({ instanceId }: { instanceId: string }) {
-    const { markets, status, lastUpdated, refresh, pause, resume, error } = usePolymarketBlock(instanceId);
-    const [isPaused, setIsPaused] = useState(false);
-
-    const handlePause = () => {
-        pause();
-        setIsPaused(true);
-    };
-
-    const handleResume = () => {
-        resume();
-        setIsPaused(false);
-    };
-
-    return (
-        <PolymarketView
-            markets={markets}
-            status={status}
-            lastUpdated={lastUpdated ?? null}
-            onRefresh={refresh}
-            onPause={handlePause}
-            onResume={handleResume}
-            isPaused={isPaused}
-            error={error}
-        />
-    );
+    const feed = useFeedBlock(instanceId, { apiId: 'polymarket', refreshMs: FAST.polymarket, toData: toMarkets, hasData: hasEntries });
+    return <PolymarketView markets={feed.value} status={feed.status} lastUpdated={feed.lastUpdated} onRefresh={feed.refresh} error={feed.error} />;
 }
 
 function CryptoBlockContent({ instanceId }: { instanceId: string }) {
-    const { assets, status, refresh, error } = useCoinGeckoBlock(instanceId);
-
-    return (
-        <CryptoView
-            assets={assets}
-            status={status}
-            onRefresh={refresh}
-            error={error}
-        />
-    );
+    const feed = useFeedBlock(instanceId, { apiId: 'coingecko', refreshMs: FAST.coingecko, toData: toCryptoAssets, hasData: hasEntries });
+    return <CryptoView assets={feed.value} status={feed.status} onRefresh={feed.refresh} error={feed.error} />;
 }
 
 function HNBlockContent({ instanceId }: { instanceId: string }) {
-    const { stories, status, refresh, error } = useHackerNewsBlock(instanceId);
-
-    return (
-        <HNView
-            stories={stories}
-            status={status}
-            onRefresh={refresh}
-            error={error}
-        />
-    );
+    const feed = useFeedBlock(instanceId, { apiId: 'hackernews', refreshMs: FAST.hackernews, toData: toHNStories, hasData: hasEntries });
+    return <HNView stories={feed.value} status={feed.status} onRefresh={feed.refresh} error={feed.error} />;
 }
 
 function OpenAlexBlockContent({ instanceId }: { instanceId: string }) {
@@ -91,7 +51,7 @@ function OpenAlexBlockContent({ instanceId }: { instanceId: string }) {
         year: typeof initial?.year === 'string' ? initial.year : ''
     });
     const [params, setParams] = useState<Record<string, unknown>>(initial ?? {});
-    const { items, status, lastUpdated, refresh, error } = useOpenAlexBlock(instanceId, params);
+    const { value, status, lastUpdated, refresh, error } = useFeedBlock(instanceId, { apiId: 'openalex', params, refreshMs: FAST.openalex, toData: toItems, hasData: hasItems });
 
     const handleApplyFilters = () => {
         const filters: string[] = [];
@@ -132,9 +92,9 @@ function OpenAlexBlockContent({ instanceId }: { instanceId: string }) {
 
     return (
         <OpenAlexView
-            items={items}
+            items={value.items}
             status={status}
-            lastUpdated={lastUpdated ?? null}
+            lastUpdated={lastUpdated}
             onRefresh={refresh}
             searchInput={draft.search}
             topicInput={draft.topic}
@@ -172,7 +132,7 @@ function WorldBankBlockContent({ instanceId }: { instanceId: string }) {
         ...(typeof initial?.startYear === 'string' ? { startYear: initial.startYear } : {}),
         ...(typeof initial?.endYear === 'string' ? { endYear: initial.endYear } : {})
     });
-    const { items, metrics, status, lastUpdated, refresh, error } = useWorldBankBlock(instanceId, params);
+    const { value, status, lastUpdated, refresh, error } = useFeedBlock(instanceId, { apiId: 'worldbank', params, refreshMs: FAST.worldbank, toData: toWorldBank, hasData: hasWorldBank });
 
     const normalizeYear = (value: string) => {
         const trimmed = value.trim();
@@ -206,10 +166,10 @@ function WorldBankBlockContent({ instanceId }: { instanceId: string }) {
 
     return (
         <WorldBankView
-            items={items}
-            metrics={metrics}
+            items={value.items}
+            metrics={value.metrics}
             status={status}
-            lastUpdated={lastUpdated ?? null}
+            lastUpdated={lastUpdated}
             onRefresh={refresh}
             indicatorInput={draft.indicator}
             countryInput={draft.country}
@@ -251,11 +211,7 @@ function OmniFeedBlockContent({ instanceId }: { instanceId: string }) {
         ...(defaults || {}),
         ...initial
     });
-    const { items, status, lastUpdated, refresh, error } = useOmniFeedBlock(
-        instanceId,
-        provider?.id ?? '',
-        params
-    );
+    const { value, status, lastUpdated, refresh, error } = useFeedBlock(instanceId, { apiId: provider?.id ?? '', params, refreshMs: FAST.feed, toData: toItems, hasData: hasItems });
 
     const handleApplySearch = () => {
         if (!searchParam) return;
@@ -267,9 +223,9 @@ function OmniFeedBlockContent({ instanceId }: { instanceId: string }) {
     return (
         <OmniFeedView
             name={provider?.name ?? 'Feed'}
-            items={items}
+            items={value.items}
             status={status}
-            lastUpdated={lastUpdated ?? null}
+            lastUpdated={lastUpdated}
             onRefresh={refresh}
             error={error}
             searchValue={searchParam ? draft : undefined}
