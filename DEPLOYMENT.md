@@ -23,7 +23,7 @@ browser's IndexedDB unless the visitor saves an account backup (below).
 The 503 routes are one-line stubs that no client calls. They stay only because
 `.github/workflows/deploy-preview.yml` asserts those answers after every deploy
 and rolls back otherwise. Remove a stub only together with its check in that
-workflow.
+workflow. (That workflow was removed on 2026-12-06; the stubs are now unchecked.)
 
 ## Deploying the preview
 
@@ -53,24 +53,9 @@ Then check the routes above against `https://omni.syberlabs.io`.
 address. To undo a bad release, `npx wrangler rollback` restores the prior
 version.
 
-### Automatic deploys (off until enabled)
+### Automatic deploys
 
-`.github/workflows/deploy-preview.yml` runs the steps above after CI passes
-on a push to `main`, or by hand from the Actions tab. It does nothing until an
-admin sets all of these in the repository:
-
-- variable `DEPLOY_PREVIEW` = `true`
-- variable `CLOUDFLARE_ACCOUNT_ID`: the account that owns the `omni-os` Worker.
-  `wrangler.jsonc` names none, and a person logged in to two accounts must
-  choose; the first deploy went to the account of the person who ran it.
-- secret `CLOUDFLARE_API_TOKEN`: a token that can edit Workers scripts and the
-  `omni.syberlabs.io` route in that account. Create it for this use only.
-- optionally, required reviewers on the `preview-deploy` environment, so each
-  release waits for a person.
-
-After the upload it runs the route checks and `wrangler rollback` if any fails.
-Status: implemented and tested for its check script and YAML; not yet run on a
-runner, because no token is configured.
+The `deploy-preview.yml` workflow was removed on 2026-12-06 (it never ran: `DEPLOY_PREVIEW` was never set). The preview deploys by hand with the steps above.
 
 ## What CI already guarantees
 
