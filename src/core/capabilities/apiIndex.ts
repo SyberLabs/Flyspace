@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils';
 // ============================================
 // API INDEX: the catalog the registry provider searches.
 //
@@ -134,10 +135,6 @@ export interface ApiIndex {
 interface BuildIssue {
     id: string;
     reason: string;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function oneLine(value: unknown, max: number): string {

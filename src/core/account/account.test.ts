@@ -47,6 +47,14 @@ describe('private account snapshots', () => {
         expect(report.rejected).toEqual([{ id: retired.id, errors: ['http transport access must be browser_direct'] }]);
         clearCapabilities();
     });
+    it('still restores an older backup that carries the retired shell persona and aesthetic', () => {
+        const backup = captureLiveStores();
+        const shells = JSON.parse(backup.data['omni-shells']);
+        expect(shells.state.currentPersona).toBeUndefined();
+        shells.state = { ...shells.state, currentPersona: 'analyst', currentAesthetic: 'command' };
+        backup.data['omni-shells'] = JSON.stringify(shells);
+        expect(validateAccountSnapshot(backup).format).toBe('omni-vault-export');
+    });
     it('still refuses a backup whose capability is not an object', () => {
         const backup = captureLiveStores();
         const store = JSON.parse(backup.data['omni-capabilities']);

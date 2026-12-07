@@ -7,12 +7,11 @@
 import { motion } from 'framer-motion';
 import { Zap, MessageCircle, ArrowUp, RefreshCw, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { BlockBodyState } from './BlockSetupCard';
+import { BlockBodyState, StatusDot } from './BlockSetupCard';
+import { itemsOf } from '@/blocks/truth/useFeedBlock';
+import type { OmniData } from '@/core/gateway';
 
-/**
- * HN story data for display
- */
-interface HNStory {
+export interface HNStory {
     id: string;
     title: string;
     url: string;
@@ -25,6 +24,23 @@ interface HNStory {
     timestamp: number;
     isAsk: boolean;
     isShow: boolean;
+}
+
+export function toHNStories(data: OmniData | null): HNStory[] {
+    return itemsOf(data).map(item => ({
+        id: item.id,
+        title: item.title,
+        url: item.url || '',
+        domain: (item.metadata?.domain as string) || '',
+        score: (item.metadata?.score as number) || 0,
+        scoreFormatted: (item.metadata?.scoreFormatted as string) || '0 pts',
+        author: (item.metadata?.author as string) || 'unknown',
+        comments: (item.metadata?.comments as number) || 0,
+        hnUrl: (item.metadata?.hnUrl as string) || `https://news.ycombinator.com/item?id=${item.id}`,
+        timestamp: item.timestamp || Date.now(),
+        isAsk: (item.metadata?.isAsk as boolean) || false,
+        isShow: (item.metadata?.isShow as boolean) || false
+    }));
 }
 
 interface HNViewProps {
@@ -40,13 +56,7 @@ export function HNView({ stories, status, onRefresh, error }: HNViewProps) {
             {/* Header Controls */}
             <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--citadel-border)]">
                 <div className="flex items-center gap-2">
-                    <div className={cn(
-                        "w-2 h-2 rounded-full",
-                        status === 'connected' ? "bg-[var(--truth-green)]" :
-                            status === 'connecting' ? "bg-[var(--truth-amber)] animate-pulse" :
-                                status === 'error' ? "bg-[var(--truth-red)]" :
-                                    "bg-[var(--text-muted)]"
-                    )} />
+                    <StatusDot status={status} />
                     <Zap className="w-3.5 h-3.5 text-[#ff6600]" />
                     <span className="text-xs text-[var(--text-muted)]">
                         {stories.length} stories

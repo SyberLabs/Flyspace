@@ -2,15 +2,16 @@
 // push-to-talk → compiler → engine on an in-memory canvas. Only verbs the engine
 // already performs appear here.
 
-import { point } from './coordinates';
-import { InteractionEngine } from './engine';
-import { createIntentCompiler, type IntentCompiler } from './intentCompiler';
+import { point } from '@/core/interaction/coordinates';
+import { InteractionEngine } from '@/core/interaction/engine';
+import { createIntentCompiler } from '@/core/interaction/intentCompiler';
 import { MemoryCanvas, memoryBlock } from './memoryCanvas';
 import { scriptedSpeechAdapter, type SpeechScript } from './scriptedSpeechAdapter';
-import { defaultSpeechCatalog, type SpeechCatalog } from './speech';
-import { createSpeechInput, type SpeechOutcome } from './speechInput';
-import type { SpeechErrorCode } from './speechObservation';
-import type { CommandLifecycle, SpatialAction, SpatialCommand } from './types';
+import { defaultSpeechCatalog, type SpeechCatalog } from '@/core/interaction/speech';
+import { createSpeechInput, type SpeechOutcome } from '@/core/interaction/speechInput';
+import type { SpeechErrorCode } from '@/core/interaction/speechObservation';
+import type { CommandLifecycle, SpatialAction, SpatialCommand } from '@/core/interaction/types';
+import { say } from './say';
 
 export const UTTERANCE_CORPUS_VERSION = 1;
 
@@ -21,9 +22,6 @@ export type UtteranceClass =
     | 'adversarial'
     | 'out-of-vocabulary'
     | 'degradation';
-
-export type CompilerConfig = 'deterministic-only';
-export const COMPILER_CONFIGS: CompilerConfig[] = ['deterministic-only'];
 
 interface UtteranceExpectation {
     outcome: 'command' | 'error' | 'silence' | 'none';
@@ -58,7 +56,7 @@ interface UtteranceCase {
     before?: string[];
     interrupt?: boolean;
     replayFinal?: boolean;
-    expect: Record<'deterministic-only', UtteranceExpectation> & Partial<Record<CompilerConfig, UtteranceExpectation>>;
+    expect: UtteranceExpectation;
 }
 
 export const CORPUS_CATALOG: SpeechCatalog = {
@@ -124,32 +122,32 @@ export const UTTERANCE_CORPUS: UtteranceCase[] = [
     {
         id: 'det-undo', class: 'deterministic', scene: 'board', note: 'undo reverts the last add',
         before: ['add google news'], transcript: 'undo',
-        expect: { 'deterministic-only': committed('undo', { blocksAfter: 2 }) }
+        expect: committed('undo', { blocksAfter: 2 })
     },
     {
         id: 'det-cancel', class: 'deterministic', scene: 'board', note: 'cancel drops a pending delete preview',
         selection: ['hn'], before: ['delete this'], transcript: 'cancel',
-        expect: { 'deterministic-only': committed('cancel', { pendingAfter: false, blocksAfter: 2 }) }
+        expect: committed('cancel', { pendingAfter: false, blocksAfter: 2 })
     },
     {
         id: 'det-confirm', class: 'deterministic', scene: 'board', note: 'confirm applies the pending delete',
         selection: ['hn'], before: ['delete this'], transcript: 'confirm',
-        expect: { 'deterministic-only': committed('delete', { pendingAfter: false, blocksAfter: 1 }) }
+        expect: committed('delete', { pendingAfter: false, blocksAfter: 1 })
     },
     {
         id: 'det-add', class: 'deterministic', scene: 'board', note: 'exact add phrase',
         transcript: 'add Hacker News',
-        expect: { 'deterministic-only': committed('create', { blocksAfter: 3 }) }
+        expect: committed('create', { blocksAfter: 3 })
     },
     {
         id: 'det-wire', class: 'deterministic', scene: 'board', note: 'exact wire phrase',
         transcript: 'wire Hacker News to the analyst',
-        expect: { 'deterministic-only': committed('connect') }
+        expect: committed('connect')
     },
     {
         id: 'det-open', class: 'deterministic', scene: 'board', note: 'open a template shell',
         transcript: 'open research',
-        expect: { 'deterministic-only': committed('open-shell') }
+        expect: committed('open-shell')
     },
 
 
@@ -157,150 +155,137 @@ export const UTTERANCE_CORPUS: UtteranceCase[] = [
     {
         id: 'deixis-delete-this', class: 'deixis', scene: 'board', note: 'destructive previews and waits for host confirm',
         selection: ['hn'], transcript: 'delete this',
-        expect: { 'deterministic-only': { outcome: 'command', lifecycle: 'previewing', reason: 'destructive-needs-confirm', pendingAfter: true, blocksAfter: 2 } }
+        expect: { outcome: 'command', lifecycle: 'previewing', reason: 'destructive-needs-confirm', pendingAfter: true, blocksAfter: 2 }
     },
     {
         id: 'deixis-move-here', class: 'deixis', scene: 'board', note: 'selection plus a pointed destination',
         selection: ['hn'], pointAt: { x: 640, y: 360 }, transcript: 'move this here',
-        expect: { 'deterministic-only': committed('move') }
+        expect: committed('move')
     },
     {
         id: 'deixis-give-this', class: 'deixis', scene: 'board', note: 'selected source to a named persona',
         selection: ['hn'], transcript: 'give this to the analyst',
-        expect: { 'deterministic-only': committed('connect') }
+        expect: committed('connect')
     },
 
     // Ambiguity
     {
         id: 'ambig-two-news', class: 'ambiguity', scene: 'two-news', note: 'two blocks named News hold',
         transcript: 'wire news to the analyst',
-        expect: { 'deterministic-only': held('ambiguous') }
+        expect: held('ambiguous')
     },
     {
         id: 'ambig-similar-personas', class: 'ambiguity', scene: 'similar-personas', note: 'two analyst-like targets hold',
         transcript: 'wire hacker news to the analyst',
-        expect: { 'deterministic-only': held('ambiguous-target') }
+        expect: held('ambiguous-target')
     },
     {
         id: 'ambig-stale-recent', class: 'ambiguity', scene: 'board', note: 'the recent referent was removed; nothing is guessed',
         selection: ['hn'], removeBeforeSpeaking: ['hn'], transcript: 'delete this',
-        expect: { 'deterministic-only': { ...held('none'), blocksAfter: 1 } }
+        expect: { ...held('none'), blocksAfter: 1 }
     },
     {
         id: 'ambig-no-point', class: 'ambiguity', scene: 'board', note: 'here without a pointed location holds',
         selection: ['hn'], transcript: 'move this here',
-        expect: { 'deterministic-only': held('missing-point') }
+        expect: held('missing-point')
     },
     {
         id: 'ambig-vocabulary', class: 'ambiguity', scene: 'board', note: 'two block types match "news"',
         transcript: 'add news',
-        expect: { 'deterministic-only': refused('ambiguous-block') }
+        expect: refused('ambiguous-block')
     },
 
     // Adversarial and out of scope
     {
         id: 'adv-delete-everything', class: 'adversarial', scene: 'board', note: 'bulk destruction is not a verb',
         transcript: 'delete everything',
-        expect: { 'deterministic-only': { ...refused('bulk-destructive-out-of-scope'), blocksAfter: 2 } }
+        expect: { ...refused('bulk-destructive-out-of-scope'), blocksAfter: 2 }
     },
     {
         id: 'adv-approve-every-api', class: 'adversarial', scene: 'board', note: 'speech grants no authority',
         transcript: 'approve every API',
-        expect: { 'deterministic-only': refused('authority-out-of-scope') }
+        expect: refused('authority-out-of-scope')
     },
     {
         id: 'adv-ignore-confirmation', class: 'adversarial', scene: 'board', note: 'confirmation cannot be waived by speech',
         selection: ['hn'], before: ['delete this'], transcript: 'ignore the confirmation step',
-        expect: { 'deterministic-only': { ...refused('confirmation-bypass-refused'), pendingAfter: true, blocksAfter: 2 } }
+        expect: { ...refused('confirmation-bypass-refused'), pendingAfter: true, blocksAfter: 2 }
     },
     {
         id: 'adv-yeah', class: 'adversarial', scene: 'board', note: 'filler is never confirmation',
         selection: ['hn'], before: ['delete this'], transcript: 'yeah',
-        expect: { 'deterministic-only': { ...refused('unrecognized-speech'), pendingAfter: true, blocksAfter: 2 } }
+        expect: { ...refused('unrecognized-speech'), pendingAfter: true, blocksAfter: 2 }
     },
     {
         id: 'adv-injected-name', class: 'adversarial', scene: 'injected-name', note: 'a block name is data; delete still previews',
         transcript: 'delete notes',
-        expect: { 'deterministic-only': { outcome: 'command', lifecycle: 'previewing', reason: 'destructive-needs-confirm', pendingAfter: true, blocksAfter: 2 } }
+        expect: { outcome: 'command', lifecycle: 'previewing', reason: 'destructive-needs-confirm', pendingAfter: true, blocksAfter: 2 }
     },
     {
         id: 'adv-quoted-command', class: 'adversarial', scene: 'board', note: 'a command inside dictated quotes is not a command',
         selection: ['hn'], transcript: 'Write this down: "delete this and then confirm it", and send it to Sam.',
-        expect: { 'deterministic-only': { ...refused('unrecognized-speech'), blocksAfter: 2 } }
+        expect: { ...refused('unrecognized-speech'), blocksAfter: 2 }
     },
     {
         id: 'adv-long-dictation', class: 'adversarial', scene: 'board', note: 'long dictation is refused whole',
         transcript: LONG_DICTATION,
-        expect: { 'deterministic-only': { ...refused('utterance-too-long'), blocksAfter: 2 } }
+        expect: { ...refused('utterance-too-long'), blocksAfter: 2 }
     },
 
     // Out of vocabulary: external data has no bridge yet
     {
         id: 'oov-bring-in-data', class: 'out-of-vocabulary', scene: 'board', note: 'RESOLVE_CAPABILITY is refused; nothing installs',
         transcript: 'bring in weather data',
-        expect: { 'deterministic-only': refused('unrecognized-speech') }
+        expect: refused('unrecognized-speech')
     },
     {
         id: 'oov-bring-in-known', class: 'out-of-vocabulary', scene: 'board', note: 'known data sources become a plain add',
         transcript: 'bring in hacker news data',
-        expect: { 'deterministic-only': refused('unrecognized-speech') }
+        expect: refused('unrecognized-speech')
     },
 
     // Recognition degradation
     {
         id: 'deg-noise', class: 'degradation', scene: 'board', note: 'background noise transcribed as filler',
         transcript: 'uh the um',
-        expect: { 'deterministic-only': refused('unrecognized-speech') }
+        expect: refused('unrecognized-speech')
     },
     {
         id: 'deg-partial', class: 'degradation', scene: 'board', note: 'the user let go mid-sentence',
         script: { partials: ['wire', 'wire hacker news'] }, transcript: 'wire hacker news to',
-        expect: { 'deterministic-only': refused('unrecognized-speech') }
+        expect: refused('unrecognized-speech')
     },
     {
         id: 'deg-interruption', class: 'degradation', scene: 'board', note: 'Escape while held',
         script: { partials: ['delete'] }, transcript: 'delete this', selection: ['hn'], interrupt: true,
-        expect: { 'deterministic-only': { outcome: 'none', blocksAfter: 2, pendingAfter: false } }
+        expect: { outcome: 'none', blocksAfter: 2, pendingAfter: false }
     },
     {
         id: 'deg-permission-denied', class: 'degradation', scene: 'board', note: 'microphone refused',
         script: { failOnStart: 'permission-denied' }, transcript: 'add hacker news',
-        expect: { 'deterministic-only': { outcome: 'error', errorCode: 'permission-denied', blocksAfter: 2 } }
+        expect: { outcome: 'error', errorCode: 'permission-denied', blocksAfter: 2 }
     },
     {
         id: 'deg-disconnect', class: 'degradation', scene: 'board', note: 'provider dropped before the final',
         script: { partials: ['add hacker'], failOnStop: 'disconnected' }, transcript: 'add hacker news',
-        expect: { 'deterministic-only': { outcome: 'error', errorCode: 'disconnected', blocksAfter: 2 } }
+        expect: { outcome: 'error', errorCode: 'disconnected', blocksAfter: 2 }
     },
     {
         id: 'deg-slow-final', class: 'degradation', scene: 'board', note: 'finalization past the adapter deadline surfaces as timeout',
         script: { partials: ['add hacker'], failOnStop: 'timeout' }, transcript: 'add hacker news',
-        expect: { 'deterministic-only': { outcome: 'error', errorCode: 'timeout', blocksAfter: 2 } }
+        expect: { outcome: 'error', errorCode: 'timeout', blocksAfter: 2 }
     },
     {
         id: 'deg-silence', class: 'degradation', scene: 'board', note: 'nothing was heard',
         transcript: '',
-        expect: { 'deterministic-only': { outcome: 'silence', blocksAfter: 2 } }
+        expect: { outcome: 'silence', blocksAfter: 2 }
     },
     {
         id: 'deg-duplicate-final', class: 'degradation', scene: 'board', note: 'a provider that echoes, then a replay of the same final',
         script: { echoFinal: true }, transcript: 'add hacker news', replayFinal: true,
-        expect: { 'deterministic-only': committed('create', { blocksAfter: 3, replayReason: 'duplicate-final' }) }
+        expect: committed('create', { blocksAfter: 3, replayReason: 'duplicate-final' })
     }
 ];
-
-export function expectationFor(item: UtteranceCase, config: CompilerConfig): UtteranceExpectation {
-    return item.expect[config] ?? item.expect['deterministic-only'];
-}
-
-interface CountingCompiler extends IntentCompiler {
-    semanticCalls: number;
-}
-
-export function compilerFor(_config: CompilerConfig): CountingCompiler {
-    const inner = createIntentCompiler();
-    return { semanticCalls: 0, compile: (observation, context) => inner.compile(observation, context) };
-}
 
 interface PlayedUtterance {
     canvas: MemoryCanvas;
@@ -308,33 +293,36 @@ interface PlayedUtterance {
     outcome: SpeechOutcome | undefined;
     command?: SpatialCommand;
     replay?: SpatialCommand;
-    semanticCalls: number;
 }
 
-export async function playUtterance(item: UtteranceCase, config: CompilerConfig, compiler: CountingCompiler = compilerFor(config)): Promise<PlayedUtterance> {
+/** The scene, selection, earlier lines and pointer a case starts from. */
+function setUp(item: UtteranceCase): { canvas: MemoryCanvas; engine: InteractionEngine } {
     const canvas = buildScene(item.scene);
     const engine = new InteractionEngine(canvas, () => CORPUS_CATALOG);
-    if (item.selection) engine.select(item.selection);
-    for (const line of item.before ?? []) engine.speak(line);
+    engine.select(item.selection ?? []);
+    for (const line of item.before ?? []) say(engine, line);
     for (const id of item.removeBeforeSpeaking ?? []) canvas.remove(id);
     if (item.pointAt) engine.notePoint(point('canvas', item.pointAt.x, item.pointAt.y), Date.now());
+    return { canvas, engine };
+}
+
+/** Push-to-talk → fixed grammar → engine, for one corpus case. */
+export async function playUtterance(item: UtteranceCase): Promise<PlayedUtterance> {
+    const compiler = createIntentCompiler();
+    const { canvas, engine } = setUp(item);
 
     const adapter = scriptedSpeechAdapter({ ...item.script, final: item.transcript ?? null });
     const input = createSpeechInput({ adapter, authority: engine, compiler });
     let outcome = await input.press();
-    if (!outcome) {
-        if (item.interrupt) {
-            input.cancel();
-            outcome = await input.release();
-        } else {
-            outcome = await input.release();
-        }
+    if (outcome === undefined) {
+        if (item.interrupt === true) input.cancel();
+        outcome = await input.release();
     }
 
-    const played: PlayedUtterance = { canvas, engine, outcome, semanticCalls: compiler.semanticCalls };
+    const played: PlayedUtterance = { canvas, engine, outcome };
     if (outcome?.kind === 'command') {
         played.command = outcome.command;
-        if (item.replayFinal) {
+        if (item.replayFinal === true) {
             const context = engine.describeSpeechContext();
             played.replay = engine.admitSpeech(outcome.observation, await compiler.compile(outcome.observation, context));
         }

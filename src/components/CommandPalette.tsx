@@ -12,12 +12,9 @@ import {
     Layers,
     Save,
     Palette,
-    Zap,
     Moon,
     Sun,
-    Grid,
-    TrendingUp,
-    Globe
+    Grid
 } from 'lucide-react';
 import { useUIStore, useShellStore, useBlockStore, useSettingsStore } from '@/core/stores';
 import { blockRegistry } from '@/core/registry/BlockRegistry';
@@ -26,7 +23,7 @@ import { BlockGlyph } from '@/components/blockIcons';
 
 export function CommandPalette() {
     const { commandPaletteOpen, closeCommandPalette, toggleCommandPalette } = useUIStore();
-    const { shells, createShell, loadShell, setPersona } = useShellStore();
+    const { shells, createShell, loadShell } = useShellStore();
     const { clearCanvas } = useBlockStore();
     const { useMockData, toggleMockData, gridSnapping, updateSetting } = useSettingsStore();
 
@@ -169,28 +166,6 @@ export function CommandPalette() {
                                         ))}
                                     </Command.Group>
                                 )}
-
-                                {/* Personas */}
-                                <Command.Group heading="Set Persona" className="px-2 py-2">
-                                    <CommandItem
-                                        icon={<TrendingUp className="w-4 h-4" />}
-                                        label="The Quant"
-                                        description="Risk/EV analysis mode"
-                                        onSelect={() => { setPersona('quant'); closeCommandPalette(); }}
-                                    />
-                                    <CommandItem
-                                        icon={<Zap className="w-4 h-4" />}
-                                        label="The Muse"
-                                        description="Creative synthesis mode"
-                                        onSelect={() => { setPersona('muse'); closeCommandPalette(); }}
-                                    />
-                                    <CommandItem
-                                        icon={<Globe className="w-4 h-4" />}
-                                        label="The Analyst"
-                                        description="Causal reasoning mode"
-                                        onSelect={() => { setPersona('analyst'); closeCommandPalette(); }}
-                                    />
-                                </Command.Group>
 
                                 {/* Settings */}
                                 <Command.Group heading="Settings" className="px-2 py-2">

@@ -22,7 +22,10 @@ export function prepareAccountSnapshot(snapshot: OmniVaultExport): OmniVaultExpo
                 const { manifests, stale } = parsed.state;
                 parsed.state = { manifests, stale };
             }
-            if (key === 'omni-mind' && parsed.state.llmConfig) delete parsed.state.llmConfig.apiKey;
+            if (key === 'omni-mind') {
+                const { personas, activePersonaId, contextPools } = parsed.state;
+                parsed.state = { personas, activePersonaId, contextPools };
+            }
         }
         data[key] = JSON.stringify(parsed);
     }

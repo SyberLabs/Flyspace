@@ -1,9 +1,9 @@
 'use client';
 
 import { ExternalLink, RefreshCw } from 'lucide-react';
-import { cn, formatRelativeTime } from '@/lib/utils';
+import { formatRelativeTime } from '@/lib/utils';
 import type { OmniItem } from '@/core/gateway';
-import { BlockBodyState } from './BlockSetupCard';
+import { BlockBodyState, StatusDot } from './BlockSetupCard';
 
 function stripTags(value: string): string {
     return value.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
@@ -52,13 +52,7 @@ export function OmniFeedView({
             <div className="px-3 py-2 border-b border-[var(--citadel-border)]">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                        <div className={cn(
-                            'w-2 h-2 rounded-full',
-                            status === 'connected' ? 'bg-[var(--truth-green)]' :
-                                status === 'connecting' ? 'bg-[var(--truth-amber)] animate-pulse' :
-                                    status === 'error' ? 'bg-[var(--truth-red)]' :
-                                        'bg-[var(--text-muted)]'
-                        )} />
+                        <StatusDot status={status} />
                         <span className="text-xs text-[var(--text-muted)]">
                             {items.length} {name}
                         </span>

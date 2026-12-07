@@ -7,6 +7,7 @@
 // cover approval, so this rewrite cannot make a valid entry invalid.
 
 import { sideEffectPending, type CapabilityEffect, type CapabilityManifest } from './manifest';
+import { isRecord } from '@/lib/utils';
 
 /** Persisted key of the capability store (`store.ts`). */
 export const CAPABILITY_STORE_KEY = 'omni-capabilities';
@@ -74,6 +75,3 @@ function isSideEffect(entry: unknown): entry is SideEffectEntry {
     return effect === 'write' || effect === 'destructive';
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}

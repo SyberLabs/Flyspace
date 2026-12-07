@@ -78,48 +78,6 @@
     display: none;
 }
 
-.mind-status {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.25rem 0.5rem;
-    background: rgba(0, 0, 0, 0.3);
-    border-radius: 4px;
-}
-
-.status-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-}
-
-.status-dot.status-ready {
-    background: var(--truth-green);
-}
-
-.status-dot.status-processing {
-    background: var(--truth-amber);
-}
-
-.status-dot.status-error {
-    background: var(--truth-red);
-}
-
-.status-dot.status-offline {
-    background: var(--text-muted);
-}
-
-.status-dot.status-initializing {
-    background: var(--truth-amber);
-}
-
-.status-text {
-    font-size: 0.625rem;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    letter-spacing: 0.02em;
-}
-
 .mind-close {
     width: 24px;
     height: 24px;
@@ -251,10 +209,6 @@
     overflow: hidden;
 }
 
-.persona-traits {
-    display: none;
-}
-
 .persona-active-badge {
     position: absolute;
     top: 0.375rem;
@@ -374,190 +328,6 @@
 .entry-time {
     font-size: 0.5rem;
     color: var(--text-muted);
-}
-
-.pool-clear-btn {
-    margin-top: 0.25rem;
-    padding: 0.375rem;
-    background: rgba(239, 68, 68, 0.1);
-    border: 1px solid rgba(239, 68, 68, 0.2);
-    border-radius: 4px;
-    color: var(--truth-red);
-    font-size: 0.625rem;
-    cursor: pointer;
-    transition: all 0.15s ease;
-}
-
-.pool-clear-btn:hover {
-    background: rgba(239, 68, 68, 0.2);
-}
-
-/* ============================================
-   GRAPH VIEW - Compact
-   ============================================ */
-
-.graph-view {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    height: 100%;
-}
-
-.graph-stats {
-    display: flex;
-    gap: 0.5rem;
-}
-
-.graph-stat {
-    flex: 1;
-    padding: 0.5rem;
-    background: var(--citadel-elevated);
-    border: 1px solid var(--citadel-border);
-    border-radius: 6px;
-    text-align: center;
-}
-
-.stat-value {
-    display: block;
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--citadel-primary);
-}
-
-.stat-label {
-    font-size: 0.5rem;
-    color: var(--text-muted);
-    text-transform: uppercase;
-}
-
-.graph-canvas {
-    flex: 1;
-    min-height: 150px;
-    background: var(--citadel-elevated);
-    border: 1px solid var(--citadel-border);
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.graph-empty,
-.graph-placeholder {
-    text-align: center;
-    color: var(--text-muted);
-}
-
-.graph-empty-icon,
-.graph-icon {
-    font-size: 2rem;
-    display: block;
-    margin-bottom: 0.5rem;
-    opacity: 0.3;
-}
-
-.graph-empty-hint {
-    font-size: 0.625rem;
-    color: var(--text-muted);
-}
-
-/* ============================================
-   SETTINGS - Compact
-   ============================================ */
-
-.settings-view {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-}
-
-.settings-section {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.settings-title {
-    font-size: 0.625rem;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    letter-spacing: 0.05em;
-    margin: 0;
-}
-
-.provider-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-    gap: 0.375rem;
-}
-
-.provider-card {
-    position: relative;
-    padding: 0.625rem;
-    background: var(--citadel-elevated);
-    border: 1px solid var(--citadel-border);
-    border-radius: 6px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.25rem;
-    text-align: center;
-}
-
-.provider-card:hover {
-    border-color: var(--citadel-primary);
-}
-
-.provider-card.active {
-    border-color: var(--citadel-primary);
-    background: rgba(99, 102, 241, 0.1);
-}
-
-.provider-icon {
-    font-size: 1rem;
-}
-
-.provider-name {
-    font-size: 0.625rem;
-    color: var(--text-secondary);
-}
-
-.provider-check {
-    position: absolute;
-    top: 0.25rem;
-    right: 0.25rem;
-    color: var(--citadel-primary);
-    font-size: 0.625rem;
-}
-
-.config-display {
-    padding: 0.5rem;
-    background: rgba(0, 0, 0, 0.2);
-    border-radius: 6px;
-}
-
-.config-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.25rem 0;
-}
-
-.config-label {
-    font-size: 0.625rem;
-    color: var(--text-muted);
-}
-
-.config-value {
-    font-size: 0.625rem;
-    color: var(--text-primary);
-    font-family: var(--font-mono);
-}
-
-/* API Key */
-.api-key-section {
-    gap: 0.5rem;
 }
 
 /* ============================================
@@ -680,21 +450,6 @@
     font-weight: 500;
 }
 
-.focus-action-btn {
-    font-size: 0.625rem;
-    color: var(--text-muted);
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 0.125rem;
-    border-radius: 3px;
-    transition: color 0.15s ease;
-}
-
-.focus-action-btn:hover {
-    color: var(--truth-red);
-}
-
 .focus-block-content {
     font-size: 0.7rem;
     color: var(--text-secondary);
@@ -807,7 +562,7 @@
 }
 
 /* ============================================
-   FOOTER - Premium Think Button
+   FOOTER - active persona
    ============================================ */
 
 .mind-footer {
@@ -850,45 +605,6 @@
     border-radius: 4px;
     margin-left: 0.25rem;
 }
-
-.think-button {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 1rem;
-    background: linear-gradient(135deg, var(--citadel-primary) 0%, #8b5cf6 100%);
-    border: none;
-    border-radius: 8px;
-    color: white;
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
-}
-
-.think-button:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
-}
-
-.think-button:disabled {
-    opacity: 0.7;
-    cursor: not-allowed;
-}
-
-.think-icon {
-    font-size: 1rem;
-}
-
-@keyframes spin {
-    from {
-        transform: rotate(0deg);
-    }
-
-    to {
-        transform: rotate(360deg);
-    }}
 
 /* ============================================
    IMPROVED CONTENT SPACING
@@ -942,12 +658,3 @@
     padding: 0.5rem 0.625rem;
 }
 
-/* Better settings spacing */
-.provider-grid {
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-    gap: 0.5rem;
-}
-
-.provider-card {
-    padding: 0.75rem;
-}

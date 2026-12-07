@@ -3,6 +3,7 @@
 // ============================================
 
 import { NextResponse } from 'next/server';
+import { isRecord } from '@/lib/utils';
 
 const UPSTREAM_URL = 'https://gamma-api.polymarket.com/markets?limit=50&closed=false&order=volumeNum&ascending=false';
 const UPSTREAM_DEADLINE_MS = 8000;
@@ -11,10 +12,6 @@ type FailureCode = 'upstream_status' | 'upstream_shape' | 'upstream_timeout' | '
 
 function failure(error: FailureCode) {
     return NextResponse.json({ success: false, error }, { status: 502 });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /** Gamma returns a bare array; older shapes wrap it in `data` or `markets`. */

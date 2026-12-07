@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import { useShellStore, useSettingsStore, useUIStore, useToolStore } from '@/core/stores';
 import { AccountPortal } from './AccountPortal';
-import { LlmStatusPill } from './LlmStatusPill';
 import { cn } from '@/lib/utils';
 import { useClientMounted } from '@/core/hooks';
 import { Sigil } from './brand/Sigil';
@@ -126,14 +125,6 @@ export function TopBar({
             <div className="flex items-center gap-2">
                 {/* Status Bar Group */}
                 <div className="topbar-pill">
-
-                    <div className="w-px h-4 bg-[var(--citadel-border)]" />
-
-                    {/* LLM availability (startup ping; click to re-check) */}
-                    <LlmStatusPill />
-
-                    <div className="w-px h-4 bg-[var(--citadel-border)]" />
-
                     {/* Refresh rate (fast/normal); all data is live either way */}
                     <button
                         onClick={toggleMockData}

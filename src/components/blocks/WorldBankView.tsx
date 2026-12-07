@@ -6,8 +6,12 @@
 
 import { RefreshCw, TrendingUp, TrendingDown, Circle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { OmniItem, OmniMetrics } from '@/core/gateway';
-import { BlockBodyState } from './BlockSetupCard';
+import type { OmniData, OmniItem, OmniMetrics } from '@/core/gateway';
+
+interface WorldBankData { items: OmniItem[]; metrics: OmniMetrics | null }
+export const toWorldBank = (data: OmniData | null): WorldBankData => ({ items: data?.items ?? [], metrics: data?.metrics ?? null });
+export const hasWorldBank = (value: WorldBankData) => (value.items?.length ?? 0) > 0 || Boolean(value.metrics);
+import { BlockBodyState, StatusDot } from './BlockSetupCard';
 
 interface WorldBankViewProps {
     items: OmniItem[];
@@ -54,13 +58,7 @@ export function WorldBankView({
             <div className="px-3 py-2 border-b border-[var(--citadel-border)]">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                        <div className={cn(
-                            "w-2 h-2 rounded-full",
-                            status === 'connected' ? "bg-[var(--truth-green)]" :
-                                status === 'connecting' ? "bg-[var(--truth-amber)] animate-pulse" :
-                                    status === 'error' ? "bg-[var(--truth-red)]" :
-                                        "bg-[var(--text-muted)]"
-                        )} />
+                        <StatusDot status={status} />
                         <span className="text-xs text-[var(--text-muted)]">
                             World Bank indicator
                         </span>

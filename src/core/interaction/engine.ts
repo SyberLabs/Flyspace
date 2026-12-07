@@ -2,7 +2,6 @@
 // Adapters never call the canvas stores.
 
 import type { BlockInstance } from '@/core/schemas/block.schema';
-import type { ContextEntry } from '@/core/schemas/mind.schema';
 import type { DataWire } from '@/core/schemas/wire.schema';
 import { evaluateWireAdmission } from './ports';
 import { defaultSpeechCatalog, parseSpeech, type SpeechCatalog, type SpeechIntent, type SpeechShellKind } from './speech';
@@ -10,7 +9,7 @@ import { describeCommand } from './speechReply';
 import { resolveReferents, type ResolveResult } from './referent';
 import { point } from './coordinates';
 import { isSpeechObservationV1, type SpeechObservationV1 } from './speechObservation';
-import { compileDeterministic, outOfScopeReason, type IntentCompilerResult, type IntentContext } from './intentCompiler';
+import { compileDeterministic, type IntentCompilerResult, type IntentContext } from './intentCompiler';
 import type {
     CanvasBlockView,
     CommandLifecycle,
@@ -33,19 +32,14 @@ export interface CanvasMutator {
     getInstance(id: string): BlockInstance | undefined;
     activeShell(): string;
     move(id: string, x: number, y: number): { x: number; y: number };
-    add(blockId: string, displayName: string, x: number, y: number): string;
+    add(blockId: string, displayName: string, at: { x: number; y: number }): string;
     remove(id: string): RemovedBlock | undefined;
     /** Re-admits the wires; a wire the canvas would refuse now stays gone. */
     restore(removed: RemovedBlock): void;
     connect(sourceId: string, targetId: string): { ok: true; wireId: string; existed?: boolean } | { ok: false; reason: string };
     disconnect(wireId: string): void;
-    /** Admit one entry into a Mind pool; returns the entry id so undo can remove it. */
-    keep(poolId: string, entry: KeptEntry): string;
-    unkeep(poolId: string, entryId: string): void;
     openShell(target: SpeechShellKind): { ok: true; name: string; previousShellId: string } | { ok: false; reason: string };
 }
-
-export type KeptEntry = Omit<ContextEntry, 'id' | 'timestamp'>;
 
 interface UndoEntry {
     commandId: string;
@@ -107,7 +101,6 @@ export class InteractionEngine {
     private held: SpatialCommand | null = null;
     private selection: string[] = [];
     private recentInteraction: string[] = [];
-    private recentDiscourse: string[] = [];
     private points: Array<{ at: FramedPoint; timestampMs: number }> = [];
     private consumedSpeechSessions: string[] = [];
     private speechContext: SpeechEvidence | null = null;
@@ -160,31 +153,6 @@ export class InteractionEngine {
     }
 
     /**
-     * A click keeps text (a Think reply) in a Mind pool. Pools are persisted
-     * canvas memory a Memory block can wire into a persona prompt, so model
-     * output reaches one only through this commit boundary, with an undo.
-     */
-    keep(poolId: string, entry: KeptEntry, timestampMs = Date.now()): SpatialCommand {
-        const proposal = this.proposal('keep', [], {
-            modalities: ['pointer'],
-            confidence: 1,
-            timestampMs,
-            evidence: ['pointer-click:keep', `pool:${poolId}`]
-        });
-        proposal.target = { id: poolId };
-        if (!entry.content.trim()) return this.refuse(proposal, 'empty-content');
-        const entryId = this.canvas.keep(poolId, entry);
-        proposal.subjects = [{ id: entryId }];
-        return this.commitTracked(proposal, {
-            command: 'KEEP',
-            subject: entryId,
-            target: poolId,
-            modalities: ['pointer'],
-            committedAt: timestampMs
-        }, () => this.canvas.unkeep(poolId, entryId));
-    }
-
-    /**
      * A click places a block on the canvas: today, an API installed from the
      * Add an API dialog. Admitted, traced and undoable exactly like a spoken
      * "add", so a UI add is not one more direct canvas writer (AGENTS.md
@@ -205,7 +173,7 @@ export class InteractionEngine {
 
         let id: string;
         try {
-            id = this.canvas.add(blockId, displayName, at.x, at.y);
+            id = this.canvas.add(blockId, displayName, at);
         } catch {
             return this.refuse(proposal, 'unknown-block');
         }
@@ -233,7 +201,7 @@ export class InteractionEngine {
         if (!kind) return this.refuse(proposal, 'unknown-block-type');
         if (at.x < 0 || at.y < 0) return this.refuse(proposal, 'out-of-bounds');
         proposal.create = { blockId, displayName: kind.displayName };
-        const id = this.canvas.add(blockId, kind.displayName, at.x, at.y);
+        const id = this.canvas.add(blockId, kind.displayName, at);
         proposal.subjects = [{ id }];
         this.remember(id);
         return this.commitTracked(proposal, {
@@ -298,23 +266,6 @@ export class InteractionEngine {
     select(ids: string[]): void {
         this.selection = [...ids];
         ids.forEach(id => this.remember(id));
-    }
-
-    /** Scripted transcript with no capture provenance. Tests and the harness use it. */
-    speak(transcript: string, timestampMs = Date.now()): SpatialCommand {
-        return this.described(() => this.interpretSpeech(transcript, timestampMs));
-    }
-
-    /**
-     * The speech commit path. Only a valid final observation is interpreted,
-     * and each speech session yields at most one interpretation.
-     */
-    hear(observation: SpeechObservationV1, timestampMs = Date.now()): SpatialCommand {
-        const context = this.describeSpeechContext();
-        const result = isSpeechObservationV1(observation)
-            ? compileDeterministic(observation, context) ?? { kind: 'refuse' as const, reason: 'unrecognized-speech', via: 'grammar' as const }
-            : { kind: 'refuse' as const, reason: 'invalid-observation', via: 'grammar' as const };
-        return this.admitSpeech(observation, result, timestampMs);
     }
 
     /** Bounded descriptors for a compiler: active shell only, no store handles. */
@@ -392,15 +343,6 @@ export class InteractionEngine {
         for (const block of this.canvas.listBlocks()) names.set(block.id, block.name);
         command.summary = describeCommand(command, id => names.get(id) ?? 'that block');
         return command;
-    }
-
-    private interpretSpeech(transcript: string, timestampMs: number): SpatialCommand {
-        const evidence = this.transcriptEvidence(transcript);
-        const scope = outOfScopeReason(transcript);
-        if (scope) {
-            return this.refuse(this.proposal('select', [], { modalities: ['speech'], confidence: 0, timestampMs, evidence }), scope);
-        }
-        return this.interpretIntent(parseSpeech(transcript, this.catalog()), timestampMs, evidence);
     }
 
     private interpretIntent(intent: EngineIntent | null, timestampMs: number, evidence: string[]): SpatialCommand {
@@ -503,7 +445,7 @@ export class InteractionEngine {
                 point: intent.deixis === 'here' || intent.deixis === 'this' ? pointHit : undefined,
                 selection: this.selection,
                 recentInteraction: this.recentInteraction,
-                recentDiscourse: this.recentDiscourse,
+                recentDiscourse: this.recentInteraction,
                 noun: intent.targetName,
                 allowSet: intent.deixis === 'these'
             });
@@ -600,7 +542,7 @@ export class InteractionEngine {
     private execute(proposal: MultimodalInteractionProposal, timestampMs: number, fromConfirm: boolean): SpatialCommand {
         if (proposal.action === 'create' && proposal.create && proposal.geometry?.point) {
             const at = proposal.geometry.point;
-            const id = this.canvas.add(proposal.create.blockId, proposal.create.displayName, at.x, at.y);
+            const id = this.canvas.add(proposal.create.blockId, proposal.create.displayName, at);
             this.remember(id);
             return this.commitTracked(proposal, {
                 command: 'CREATE',
@@ -662,7 +604,7 @@ export class InteractionEngine {
         if (proposal.action === 'branch' && proposal.subjects[0]) {
             const id = proposal.subjects[0].id;
             const block = this.canvas.listBlocks().find(item => item.id === id);
-            const copyId = this.canvas.add(block?.blockId ?? 'text_note', `${block?.name ?? 'Branch'} copy`, (block?.x ?? 0) + 48, (block?.y ?? 0) + 48);
+            const copyId = this.canvas.add(block?.blockId ?? 'text_note', `${block?.name ?? 'Branch'} copy`, { x: (block?.x ?? 0) + 48, y: (block?.y ?? 0) + 48 });
             return this.commitTracked(proposal, {
                 command: 'BRANCH',
                 subject: id,
@@ -674,7 +616,7 @@ export class InteractionEngine {
 
         if (proposal.action === 'crystallize' && proposal.subjects[0]) {
             const id = proposal.subjects[0].id;
-            const noteId = this.canvas.add('memory_pool', 'Memory', 200, 80);
+            const noteId = this.canvas.add('memory_pool', 'Memory', { x: 200, y: 80 });
             const connected = this.canvas.connect(noteId, id);
             return this.commitTracked(proposal, {
                 command: 'CRYSTALLIZE',
@@ -784,7 +726,6 @@ export class InteractionEngine {
 
     private remember(id: string): void {
         this.recentInteraction = [id, ...this.recentInteraction.filter(item => item !== id)].slice(0, 8);
-        this.recentDiscourse = this.recentInteraction;
     }
 
     notePoint(at: FramedPoint, timestampMs: number): void {

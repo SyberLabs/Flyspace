@@ -4,7 +4,8 @@
 
 import { useBlockStore, useMindStore } from '@/core/stores';
 import { useWireStore } from '@/core/stores/wireStore';
-import { PREVIEW_AI_OFF_MESSAGE } from './personaTurn.service';
+
+export const PREVIEW_AI_OFF_MESSAGE = 'AI answers are off in the public preview. Live data and wires still work.';
 
 const NO_SCOPE_ERROR =
     'Nothing to think about: no wired or pinned blocks in this shell. Wire a block to another block, or pin one, first.';
@@ -18,17 +19,10 @@ function hasBlocksInScope(): boolean {
     return wired || shellBlocks.some(block => isPinned(block.instance_id));
 }
 
-/** The message to show, leaving the Mind's status as the attempt left it. */
+/** Why the Mind cannot think right now. */
 export function thinkInPreview(question?: string): string {
     const mind = useMindStore.getState();
-    if (!mind.personas.some(persona => persona.id === mind.activePersonaId)) {
-        mind.setStatus('error');
-        return 'No active persona';
-    }
-    if (!hasBlocksInScope() && !question?.trim()) {
-        mind.setStatus('ready');
-        return NO_SCOPE_ERROR;
-    }
-    mind.setStatus('error');
+    if (!mind.personas.some(persona => persona.id === mind.activePersonaId)) return 'No active persona';
+    if (!hasBlocksInScope() && !question?.trim()) return NO_SCOPE_ERROR;
     return PREVIEW_AI_OFF_MESSAGE;
 }

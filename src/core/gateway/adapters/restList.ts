@@ -13,10 +13,7 @@ import {
     createOmniData,
     createOmniError
 } from '../omnidata.schema';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+import { isRecord } from '@/lib/utils';
 
 function getValueByPath(obj: unknown, path?: string): unknown {
     if (!path) return undefined;
@@ -101,11 +98,10 @@ export function createRestListAdapter(
 ): ApiTypeDefinition<unknown> {
     return {
         category: config.category || 'custom',
-        displayName: provider.name,
         cacheTtlMs: config.cacheTtlMs ?? 5 * 60 * 1000,
         rateLimitMs: config.rateLimitMs ?? 1000,
 
-        fetchFn: async (_apiKey, params) => {
+        fetchFn: async (params) => {
             const url = new URL(config.path, provider.baseUrl);
             const mergedParams: Record<string, string | number | boolean> = {
                 ...(config.defaultParams || {})

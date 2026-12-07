@@ -12,7 +12,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MindDock } from './MindDock';
 import { useBlockStore, useMindStore } from '@/core/stores';
 import { useWireStore } from '@/core/stores/wireStore';
-import { PREVIEW_AI_OFF_MESSAGE } from '@/core/services/personaTurn.service';
+import { PREVIEW_AI_OFF_MESSAGE } from '@/core/services/mind.engine';
 
 // happy-dom cancels framer-motion's animations as an unhandled rejection.
 vi.mock('framer-motion', () => ({

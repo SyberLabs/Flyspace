@@ -2,24 +2,15 @@
 
 // ============================================
 // PROJECT OMNI: PERSONA BLOCK
-// AI persona with wired context connections
+// A persona's wired context and saved conversation. AI answers are off in
+// the public preview, so there is nothing to send.
 // ============================================
 
-import { useState, useEffect, useRef, useCallback } from 'react';
-import {
-    Send,
-    ChevronDown,
-    ChevronUp,
-    Zap,
-    Plug,
-    MessageSquare,
-    Workflow,
-    RotateCcw
-} from 'lucide-react';
+import { useEffect, useRef, useCallback } from 'react';
+import { ChevronDown, ChevronUp, Zap, Plug, MessageSquare } from 'lucide-react';
 import { useBlockStore } from '@/core/stores';
 import { useWireStore } from '@/core/stores/wireStore';
-import { runPersonaTurn, regeneratePersonaTurn } from '@/core/services/personaTurn.service';
-import { planCascade, hasUpstreamPersonas } from '@/core/services/cascade.service';
+import { PREVIEW_AI_OFF_MESSAGE } from '@/core/services/mind.engine';
 import { PersonaType } from '@/core/schemas/shell.schema';
 import {
     PersonaBlockData,
@@ -37,7 +28,6 @@ export function PersonaBlockView({ instanceId }: PersonaBlockViewProps) {
     const updateData = useBlockStore(state => state.updateData);
     const getWiresToBlock = useWireStore(state => state.getWiresToBlock);
 
-    const [input, setInput] = useState('');
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     // Initialize data if needed - do this FIRST
@@ -67,26 +57,6 @@ export function PersonaBlockView({ instanceId }: PersonaBlockViewProps) {
     const updatePersonaData = useCallback((updates: Partial<PersonaBlockData>) => {
         updateData(instanceId, { ...personaData, ...updates });
     }, [instanceId, personaData, updateData]);
-
-    const runChain = useCallback(() => {
-        // Upstream first, then this persona.
-        for (const id of planCascade(instanceId).order) runPersonaTurn(id);
-    }, [instanceId]);
-
-    const handleSendMessage = () => {
-        if (!input.trim()) return;
-        const message = input.trim();
-        setInput('');
-        runPersonaTurn(instanceId, message);
-    };
-
-    // Only offer the chain when there is one: a lone persona has nothing
-    // upstream to run, and an always-visible button would imply otherwise.
-    const hasChain = hasUpstreamPersonas(instanceId);
-
-    const handleThink = () => runPersonaTurn(instanceId);
-
-    const lastAssistantId = [...personaData.messages].reverse().find(m => m.role === 'assistant')?.id;
 
     const toggleCollapsed = useCallback((e?: React.MouseEvent) => {
         if (e) {
@@ -151,18 +121,9 @@ export function PersonaBlockView({ instanceId }: PersonaBlockViewProps) {
                 </div>
             </div>
 
-            {/* Compact Context Status */}
-            <div className="flex items-center justify-between px-2 py-1 border-b border-[var(--citadel-border)]/50 bg-[var(--citadel-surface)]/30">
-                <span className="text-[10px] text-[var(--text-muted)]">
-                    {connectedWires.length === 0 ? 'No wires' : `${connectedWires.length} connected`}
-                </span>
-            </div>
-
             {/* Messages - maximized */}
             <div className="flex-1 overflow-auto p-2 space-y-2">
                 {personaData.messages.length === 0 ? (
-                    // Wires and messages are independent: a wired persona
-                    // with no chat is ready to think, not missing context.
                     <div className="flex flex-col items-center justify-center h-full text-center py-6">
                         {connectedWires.length === 0 ? (
                             <>
@@ -185,9 +146,6 @@ export function PersonaBlockView({ instanceId }: PersonaBlockViewProps) {
                                 />
                                 <p className="text-sm text-[var(--text-muted)]">
                                     {connectedWires.length} {connectedWires.length === 1 ? 'source' : 'sources'} connected
-                                </p>
-                                <p className="text-xs text-[var(--text-muted)]/70 mt-1">
-                                    AI answers are off in the public preview
                                 </p>
                             </>
                         )}
@@ -214,17 +172,6 @@ export function PersonaBlockView({ instanceId }: PersonaBlockViewProps) {
                                 style={msg.role === 'user' ? { backgroundColor: config.color } : undefined}
                             >
                                 <p className="whitespace-pre-wrap break-words">{msg.content}</p>
-                                {msg.role === 'assistant' && msg.id === lastAssistantId && (
-                                    <button
-                                        type="button"
-                                        onClick={() => regeneratePersonaTurn(instanceId)}
-                                        className="mt-1.5 flex items-center gap-1 text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-                                        title="Regenerate this answer"
-                                    >
-                                        <RotateCcw className="w-3 h-3" />
-                                        Regenerate
-                                    </button>
-                                )}
                             </div>
                         </div>
                     ))
@@ -232,44 +179,9 @@ export function PersonaBlockView({ instanceId }: PersonaBlockViewProps) {
                 <div ref={messagesEndRef} />
             </div>
 
-            {/* Compact Input Area */}
-            <div className="p-1.5 border-t border-[var(--citadel-border)]/50">
-                <div className="flex gap-1">
-                    <input
-                        type="text"
-                        value={input}
-                        onChange={(e) => setInput(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSendMessage()}
-                        placeholder={`Ask ${config.name}...`}
-                        className="flex-1 px-2 py-1 bg-transparent border border-[var(--citadel-border)]/50 rounded text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/50 focus:outline-none focus:border-[var(--citadel-primary)] disabled:opacity-50"
-                    />
-                    {hasChain && (
-                        <button
-                            onClick={runChain}
-                            className="p-1 rounded transition-colors disabled:opacity-50 text-[var(--citadel-primary-glow)] bg-[var(--citadel-primary)]/15 hover:bg-[var(--citadel-primary)]/25"
-                            title="Run chain — think upstream personas first, then this one"
-                        >
-                            <Workflow className="w-3 h-3" />
-                        </button>
-                    )}
-                    <button
-                        onClick={handleThink}
-                        className="p-1 rounded transition-colors"
-                        style={{ backgroundColor: `${config.color}20`, color: config.color }}
-                        title="Think"
-                    >
-                        <Zap className="w-3 h-3" />
-                    </button>
-                    <button
-                        onClick={handleSendMessage}
-                        disabled={!input.trim()}
-                        className="p-1 rounded text-white transition-colors disabled:opacity-50"
-                        style={{ backgroundColor: config.color }}
-                    >
-                        <Send className="w-3 h-3" />
-                    </button>
-                </div>
-            </div>
+            <p className="px-2 py-1.5 border-t border-[var(--citadel-border)]/50 text-[10px] text-[var(--text-muted)]">
+                {PREVIEW_AI_OFF_MESSAGE}
+            </p>
         </div>
     );
 }

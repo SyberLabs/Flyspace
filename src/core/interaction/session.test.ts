@@ -4,6 +4,7 @@ import { spatialSession } from './session';
 import { useBlockStore } from '@/core/stores/blockStore';
 import { useWireStore } from '@/core/stores/wireStore';
 import type { BlockInstance, PortSchema } from '@/core/schemas/block.schema';
+import { say } from '../../../test/speech/say';
 
 // The store-backed mutator. Undoing a delete must hand the block and its
 // wires back through the same admission every other wire path runs.
@@ -33,7 +34,7 @@ function block(id: string, ports: PortSchema[]): BlockInstance {
 
 function deleteBlock(id: string): void {
     spatialSession.select([id]);
-    expect(spatialSession.speak('delete this').lifecycle).toBe('previewing');
+    expect(say(spatialSession, 'delete this').lifecycle).toBe('previewing');
     expect(spatialSession.confirm()?.lifecycle).toBe('committed');
     expect(useBlockStore.getState().getBlock(id)).toBeUndefined();
     expect(useWireStore.getState().wires).toHaveLength(0);

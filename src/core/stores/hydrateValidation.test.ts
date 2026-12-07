@@ -8,7 +8,7 @@ import { vaultStorage } from '../vault/vaultStorage';
 import { DEFAULT_WIRE_FILTERS, type DataWire } from '../schemas/wire.schema';
 import type { BlockInstance, OmniBlockSchema } from '../schemas/block.schema';
 import type { ShellConfig } from '../schemas/shell.schema';
-import { LLM_DEFAULTS, createInitialMindState } from '../schemas/mind.schema';
+import { createInitialMindState } from '../schemas/mind.schema';
 
 // A record read back from the vault is checked against its schema before it
 // becomes state. A record that fails is dropped and warned about;
@@ -223,8 +223,6 @@ describe('omni-mind hydrate', () => {
         };
         // The store wrote this shape before it had a version (zustand defaults to 0).
         await writeVault('omni-mind', {
-            llmConfig: { ...LLM_DEFAULTS.anthropic },
-            graph: fresh.graph,
             personas: fresh.personas,
             activePersonaId: 'strategist',
             contextPools: [{ ...memory, entries: [entry] }]
@@ -235,7 +233,6 @@ describe('omni-mind hydrate', () => {
         const state = useMindStore.getState();
         expect(state.contextPools.find(p => p.id === 'memory')?.entries ?? []).toEqual([entry]);
         expect(state.activePersonaId).toBe('strategist');
-        expect(state.llmConfig.provider).toBe('anthropic');
         expect(state.personas.map(p => p.id)).toEqual(fresh.personas.map(p => p.id));
         // Built-in pools the blob lacked are still added.
         expect(state.contextPools.map(p => p.id).sort()).toEqual(fresh.contextPools.map(p => p.id).sort());
@@ -246,15 +243,13 @@ describe('omni-mind hydrate', () => {
         expect((await readVault('omni-mind')).version).toBe(1);
     });
 
-    it('drops a malformed pool, a malformed entry, and a malformed persona; falls back for a malformed config', async () => {
+    it('drops a malformed pool, a malformed entry, and a malformed persona', async () => {
         const fresh = createInitialMindState();
         const memory = fresh.contextPools.find(p => p.id === 'memory')!;
         const good = { id: 'ctx_good', type: 'memory', content: 'ok', importance: 0.5, timestamp: 1 };
         const bad = { id: 'ctx_bad', type: 'memory', content: 'no', importance: 'high', timestamp: 1 };
         const { entries: _noEntries, ...poolWithoutEntries } = { ...memory, id: 'custom_pool' };
         await writeVault('omni-mind', {
-            llmConfig: { provider: 'anthropic', model: 7, temperature: 0.7, maxTokens: 10 },
-            graph: { nodes: 'none' },
             personas: [fresh.personas[0], { id: 'p_bad', name: 'No prompt' }],
             activePersonaId: 'analyst',
             contextPools: [{ ...memory, entries: [good, bad] }, poolWithoutEntries]
@@ -266,14 +261,10 @@ describe('omni-mind hydrate', () => {
         expect(state.contextPools.find(p => p.id === 'memory')?.entries ?? []).toEqual([good]);
         expect(state.contextPools.some(p => p.id === 'custom_pool')).toBe(false);
         expect(state.personas.map(p => p.id)).toEqual([fresh.personas[0].id]);
-        expect(state.llmConfig).toEqual(fresh.llmConfig);
-        expect(state.graph).toEqual({ nodes: [], edges: [], lastUpdated: state.graph.lastUpdated });
 
         const rejected = rejections('omni-mind');
-        expect(rejected.map(r => r.id)).toEqual([null, null, 'p_bad', 'custom_pool', 'ctx_bad']);
-        expect(rejected[0].reason).toContain('llmConfig');
-        expect(rejected[1].reason).toContain('graph');
-        expect(rejected[4].reason).toContain('importance');
+        expect(rejected.map(r => r.id)).toEqual(['p_bad', 'custom_pool', 'ctx_bad']);
+        expect(rejected[2].reason).toContain('importance');
     });
 
     it('keeps an active persona when the persisted active one is dropped, or when every persona is', async () => {

@@ -164,10 +164,10 @@ Handlers are bound in process. There is no network call and no secret.
 
 Speak and Listen ship as built-in manifests (`cap_speech_speak`,
 `cap_speech_listen`). Both are manual. Speak is compute. Listen is read.
-The browser engine uses `speechSynthesis` and `SpeechRecognition` when they
-exist. Speak stays unavailable until the browser reports at least one voice.
-Speak gives up after 60 seconds.
-Listen gives up after 15 seconds and stops the recognition session. Tests
+Speak uses `speechSynthesis` and stays unavailable until the browser reports
+at least one voice. Speak gives up after 60 seconds.
+Listen uses the push-to-talk recognizer (`interaction/browserSpeechAdapter`).
+It stops 1.5 seconds after the last words, or after 15 seconds. Tests
 replace the engine with `setSpeechEngine`. Utterances are capped at 5000
 characters. The install session refuses to install a selected operation
 while its secret slot is empty.

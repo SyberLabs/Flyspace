@@ -1,9 +1,6 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: MIND DOCK
-// Compact, always-visible Mind interface
-// ============================================
+// The always-visible Mind dock. Think and Quick Ask say why no answer comes in the preview.
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -21,19 +18,8 @@ export function MindDock({ onExpandPanel }: MindDockProps) {
     const [quickMessage, setQuickMessage] = useState('');
     const [quickResponse, setQuickResponse] = useState<string | null>(null);
 
-    const {
-        status,
-        personas,
-        activePersonaId,
-        contextPools
-    } = useMindStore();
-
-    const activePersona = personas.find(p => p.id === activePersonaId);
-
-    // Calculate total context entries
-    const totalContext = contextPools.reduce((sum, pool) => {
-        return sum + pool.entries.length;
-    }, 0);
+    const activePersona = useMindStore(state => state.getActivePersona());
+    const totalContext = useMindStore(state => state.contextPools.reduce((sum, pool) => sum + pool.entries.length, 0));
 
     const showBriefly = (message: string) => {
         setQuickResponse(message);
@@ -141,25 +127,14 @@ export function MindDock({ onExpandPanel }: MindDockProps) {
                         onClick={onExpandPanel}
                         className="flex items-center gap-3 px-3 py-1.5 rounded-xl hover:bg-[var(--citadel-elevated)] transition-colors group"
                     >
-                        <div className={cn(
-                            "w-10 h-10 rounded-xl flex items-center justify-center text-lg transition-all",
-                            "bg-[var(--mind-aqua-glow)]/20"
-                        )}>
+                        <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg transition-all bg-[var(--mind-aqua-glow)]/20">
                             {activePersona?.avatar || '🧠'}
                         </div>
                         <div className="text-left">
                             <div className="text-sm font-medium text-[var(--text-primary)]">
                                 {activePersona?.name || 'Mind'}
                             </div>
-                            <div className="text-xs text-[var(--text-muted)] flex items-center gap-1">
-                                <span className={cn(
-                                    "w-1.5 h-1.5 rounded-full",
-                                    status === 'ready' ? "bg-[var(--truth-green)]" :
-                                        status === 'processing' ? "bg-[var(--truth-amber)] animate-pulse" :
-                                            "bg-[var(--text-muted)]"
-                                )} />
-                                {status === 'processing' ? 'Processing...' : `${totalContext} ctx`}
-                            </div>
+                            <div className="text-xs text-[var(--text-muted)]">{totalContext} ctx</div>
                         </div>
                         <ChevronUp className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors" />
                     </button>

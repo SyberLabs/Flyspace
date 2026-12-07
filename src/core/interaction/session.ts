@@ -2,10 +2,8 @@
 
 import { blockRegistry } from '@/core/registry/BlockRegistry';
 import { useBlockStore } from '@/core/stores/blockStore';
-import { useMindStore } from '@/core/stores/mindStore';
 import { useShellStore } from '@/core/stores/shellStore';
 import { useWireStore } from '@/core/stores/wireStore';
-import { wireService } from '@/core/services/wire.service';
 import { getShellTemplate, SHELL_TEMPLATES } from '@/core/shells/templates';
 import type { BlockInstance } from '@/core/schemas/block.schema';
 import { InteractionEngine, type CanvasMutator } from './engine';
@@ -43,10 +41,10 @@ function createStoreMutator(): CanvasMutator {
             useBlockStore.getState().updatePosition(id, { x, y });
             return from;
         },
-        add(blockId, displayName, x, y) {
+        add(blockId, displayName, at) {
             const schema = blockRegistry.get(blockId);
             if (!schema) throw new Error(`Unknown block type: ${blockId}`);
-            return useBlockStore.getState().addBlock({ ...schema, display_name: displayName }, { x, y });
+            return useBlockStore.getState().addBlock({ ...schema, display_name: displayName }, at);
         },
         remove(id) {
             const block = useBlockStore.getState().getBlock(id);
@@ -70,7 +68,7 @@ function createStoreMutator(): CanvasMutator {
         },
         connect(sourceId, targetId) {
             const existed = useWireStore.getState().wireExists(sourceId, targetId);
-            const wireId = wireService.createWire(sourceId, targetId);
+            const wireId = useWireStore.getState().addWire(sourceId, targetId);
             if (!wireId) {
                 return { ok: false, reason: useWireStore.getState().lastAdmissionRefusal ?? 'refused' };
             }
@@ -78,18 +76,6 @@ function createStoreMutator(): CanvasMutator {
         },
         disconnect(wireId) {
             useWireStore.getState().removeWire(wireId);
-        },
-        keep(poolId, entry) {
-            return useMindStore.getState().pushContext(poolId, entry);
-        },
-        unkeep(poolId, entryId) {
-            useMindStore.setState(state => ({
-                contextPools: state.contextPools.map(pool =>
-                    pool.id === poolId
-                        ? { ...pool, entries: pool.entries.filter(e => e.id !== entryId), updatedAt: Date.now() }
-                        : pool
-                )
-            }));
         },
         openShell(target: SpeechShellKind) {
             const previousShellId = useBlockStore.getState().activeShellId;

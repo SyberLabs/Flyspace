@@ -15,6 +15,10 @@ import { admitField, admitRecords, type Shape } from '../vault/hydration';
 import { useWireStore, DATA_WIRE_SHAPE } from './wireStore';
 import { useBlockStore } from './blockStore';
 import { blockRegistry } from '../registry/BlockRegistry';
+
+/** Shell labels stamped on new saves; the app has no persona or theme switch. */
+const DEFAULT_PERSONA: PersonaType = 'analyst';
+const DEFAULT_AESTHETIC: AestheticTheme = 'command';
 import { newId } from '../id';
 import type { ShellTemplate } from '../shells/templates';
 
@@ -71,12 +75,6 @@ interface ShellState {
     /** Hotkey slot assignments (1-9 → shellId) */
     hotkeySlots: Record<number, string>;
 
-    /** Current persona */
-    currentPersona: PersonaType;
-
-    /** Current aesthetic */
-    currentAesthetic: AestheticTheme;
-
     /** Create a new shell */
     createShell: (name: string, description?: string) => ShellConfig;
 
@@ -98,9 +96,6 @@ interface ShellState {
     /** Delete a shell */
     deleteShell: (shellId: string) => void;
 
-    /** Set current persona */
-    setPersona: (persona: PersonaType) => void;
-
     /** Get active shell */
     getActiveShell: () => ShellConfig | undefined;
 }
@@ -111,8 +106,6 @@ export const useShellStore = create<ShellState>()(
             shells: [],
             activeShellId: null,
             hotkeySlots: {},
-            currentPersona: 'analyst',
-            currentAesthetic: 'command',
 
             createShell: (name, description) => {
                 const now = Date.now();
@@ -126,8 +119,8 @@ export const useShellStore = create<ShellState>()(
                     description,
                     blocks: [],
                     wires: [],
-                    persona: get().currentPersona,
-                    aesthetic: get().currentAesthetic,
+                    persona: DEFAULT_PERSONA,
+                    aesthetic: DEFAULT_AESTHETIC,
                     createdAt: now,
                     updatedAt: now
                 };
@@ -166,8 +159,6 @@ export const useShellStore = create<ShellState>()(
                 }));
             },
 
-            setPersona: (persona) => set({ currentPersona: persona }),
-
             getActiveShell: () => {
                 const state = get();
                 return state.shells.find(s => s.id === state.activeShellId);
@@ -203,8 +194,8 @@ export const useShellStore = create<ShellState>()(
                         ...(b.params ? { params: b.params } : {})
                     })),
                     wires: shellWires,
-                    persona: meta.persona || get().currentPersona,
-                    aesthetic: meta.aesthetic || get().currentAesthetic,
+                    persona: meta.persona || DEFAULT_PERSONA,
+                    aesthetic: meta.aesthetic || DEFAULT_AESTHETIC,
                     hotkeySlot: meta.hotkeySlot,
                     isTemplate: meta.isTemplate,
                     templateTags: meta.templateTags,
@@ -272,9 +263,7 @@ export const useShellStore = create<ShellState>()(
                     shells: state.shells.map(s =>
                         s.id === shellId ? { ...s, lastAccessedAt: Date.now() } : s
                     ),
-                    activeShellId: shellId,
-                    currentPersona: shell.persona,
-                    currentAesthetic: shell.aesthetic
+                    activeShellId: shellId
                 }));
 
                 return true;
@@ -398,9 +387,7 @@ export const useShellStore = create<ShellState>()(
             partialize: (state) => ({
                 shells: state.shells,
                 activeShellId: state.activeShellId,
-                hotkeySlots: state.hotkeySlots,
-                currentPersona: state.currentPersona,
-                currentAesthetic: state.currentAesthetic
+                hotkeySlots: state.hotkeySlots
             }),
             // v0 → v1 (A1 wire unification): shells saved before A1 carry legacy
             // BlockConnection[] in `connections`; convert to DataWires once.
@@ -437,11 +424,7 @@ export const useShellStore = create<ShellState>()(
                     shells,
                     activeShellId: activeShellId === undefined ? currentState.activeShellId : activeShellId,
                     hotkeySlots: admitField<Record<number, string>>('omni-shells', persisted, 'hotkeySlots', 'object')
-                        ?? currentState.hotkeySlots,
-                    currentPersona: admitField<PersonaType>('omni-shells', persisted, 'currentPersona', 'string')
-                        ?? currentState.currentPersona,
-                    currentAesthetic: admitField<AestheticTheme>('omni-shells', persisted, 'currentAesthetic', 'string')
-                        ?? currentState.currentAesthetic
+                        ?? currentState.hotkeySlots
                 };
             }
         }

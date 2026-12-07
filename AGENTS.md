@@ -117,7 +117,7 @@ measurement exists. Do not write "works with any API" or
 - `src/core/capabilities/` compilers, registry, execution, `DESIGN.md`
 - `src/core/interaction/` command engine, speech grammar, push-to-talk
 - `src/core/stores/` Zustand stores over the vault; `wireStore.ts` admits wires
-- `src/core/services/` persona turns, cascade order, ports; `server/` holds the public data proxy
+- `src/core/services/` the preview Mind reply, ports, API calls; `server/` holds the public data proxy
 - `src/core/gateway/` `ApiGateway` and normalizers for the built-in data sources
 - `src/app/api/` the public data routes and the 503 stubs the deploy gate checks
 - `e2e/` Playwright specs

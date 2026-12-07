@@ -4,7 +4,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { PersonaBlockView } from './PersonaBlock';
 import { useBlockStore } from '@/core/stores';
 import { useWireStore } from '@/core/stores/wireStore';
-import { PREVIEW_AI_OFF_MESSAGE } from '@/core/services/personaTurn.service';
+import { PREVIEW_AI_OFF_MESSAGE } from '@/core/services/mind.engine';
 import { createPersonaBlockData, DEFAULT_WIRE_FILTERS } from '@/core/schemas/wire.schema';
 import type { DataWire, PersonaBlockData, PersonaChatMessage } from '@/core/schemas/wire.schema';
 import type { BlockInstance } from '@/core/schemas/block.schema';
@@ -44,7 +44,6 @@ function wire(id: string, from: string, to = PERSONA_ID): DataWire {
     };
 }
 
-const messagesOf = (id = PERSONA_ID) => (useBlockStore.getState().getBlock(id)?.data as PersonaBlockData).messages;
 
 beforeEach(() => {
     seed();
@@ -52,67 +51,28 @@ beforeEach(() => {
 });
 
 describe('PersonaBlockView — UI wiring', () => {
-    it('renders the persona with Think and message input', () => {
+    it('renders the persona with no chat controls and says AI answers are off', () => {
         render(<PersonaBlockView instanceId={PERSONA_ID} />);
         expect(screen.getByText('Analyst')).toBeTruthy();
-        expect(screen.getByTitle('Think')).toBeTruthy();
-        expect(screen.getByPlaceholderText(/Ask Analyst/)).toBeTruthy();
+        expect(screen.getByText(PREVIEW_AI_OFF_MESSAGE)).toBeTruthy();
+        expect(screen.queryByTitle('Think')).toBeNull();
+        expect(screen.queryByRole('textbox')).toBeNull();
     });
 
-    it('Think says in the conversation that AI answers are off', async () => {
+    it('still shows a saved conversation', () => {
+        seed([
+            { id: 'm1', role: 'user', content: 'What do you see?', timestamp: 1 },
+            { id: 'm2', role: 'assistant', content: 'An old answer', timestamp: 2 }
+        ]);
         render(<PersonaBlockView instanceId={PERSONA_ID} />);
-
-        fireEvent.click(screen.getByTitle('Think'));
-
-        expect(await screen.findByText(new RegExp(PREVIEW_AI_OFF_MESSAGE))).toBeTruthy();
-        expect(messagesOf().map(message => message.role)).toEqual(['assistant']);
+        expect(screen.getByText('What do you see?')).toBeTruthy();
+        expect(screen.getByText('An old answer')).toBeTruthy();
     });
 
-    it('sending a message shows it, clears the box, and says AI answers are off', async () => {
+    it('collapses and expands', () => {
         render(<PersonaBlockView instanceId={PERSONA_ID} />);
-        const input = screen.getByPlaceholderText(/Ask Analyst/) as HTMLInputElement;
-
-        fireEvent.change(input, { target: { value: 'What do you see?' } });
-        fireEvent.keyDown(input, { key: 'Enter' });
-
-        expect(await screen.findByText('What do you see?')).toBeTruthy();
-        expect(screen.getByText(new RegExp(PREVIEW_AI_OFF_MESSAGE))).toBeTruthy();
-        expect(input.value).toBe('');
-    });
-
-    it('sends nothing for a blank message', () => {
-        render(<PersonaBlockView instanceId={PERSONA_ID} />);
-        const input = screen.getByPlaceholderText(/Ask Analyst/);
-
-        fireEvent.change(input, { target: { value: '   ' } });
-        fireEvent.keyDown(input, { key: 'Enter' });
-
-        expect(messagesOf()).toEqual([]);
-    });
-
-    it('Regenerate replaces the last answer instead of stacking another', async () => {
-        render(<PersonaBlockView instanceId={PERSONA_ID} />);
-        fireEvent.click(screen.getByTitle('Think'));
-        const first = messagesOf()[0].id;
-
-        fireEvent.click(await screen.findByTitle('Regenerate this answer'));
-
-        expect(messagesOf()).toHaveLength(1);
-        expect(messagesOf()[0].id).not.toBe(first);
-    });
-
-    it('offers the chain only with a persona upstream, and runs upstream first', () => {
-        useBlockStore.setState({ blocks: [personaBlock('upstream'), personaBlock(PERSONA_ID)], activeShellId: 'root' });
-        const lone = render(<PersonaBlockView instanceId="upstream" />);
-        expect(screen.queryByTitle(/Run chain/)).toBeNull();
-        lone.unmount();
-
-        useWireStore.setState({ wires: [wire('w1', 'upstream')] });
-        render(<PersonaBlockView instanceId={PERSONA_ID} />);
-        fireEvent.click(screen.getByTitle(/Run chain/));
-
-        expect(messagesOf('upstream')).toHaveLength(1);
-        expect(messagesOf()).toHaveLength(1);
+        fireEvent.click(screen.getByTitle('Collapse'));
+        expect((useBlockStore.getState().getBlock(PERSONA_ID)?.data as PersonaBlockData).isCollapsed).toBe(true);
     });
 });
 
@@ -129,22 +89,12 @@ describe('PersonaBlockView — message rendering', () => {
         expect(container.querySelector('img')).toBeNull();
     });
 
-    it("leaves the user's own message as literal text", async () => {
+    it("leaves the user's own message as literal text", () => {
+        seed([message('user', 'what about **this**?')]);
         render(<PersonaBlockView instanceId={PERSONA_ID} />);
-
-        const input = screen.getByPlaceholderText(/Ask Analyst/);
-        fireEvent.change(input, { target: { value: 'what about **this**?' } });
-        fireEvent.keyDown(input, { key: 'Enter' });
 
         // A user typing asterisks meant asterisks.
-        expect(await screen.findByText('what about **this**?')).toBeTruthy();
-    });
-
-    it('offers Regenerate only on the last answer', () => {
-        seed([message('assistant', 'first'), message('user', 'again'), message('assistant', 'second')]);
-        render(<PersonaBlockView instanceId={PERSONA_ID} />);
-
-        expect(screen.getAllByTitle('Regenerate this answer')).toHaveLength(1);
+        expect(screen.getByText('what about **this**?')).toBeTruthy();
     });
 });
 

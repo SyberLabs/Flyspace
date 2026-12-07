@@ -60,3 +60,14 @@ export function BlockBodyState({
     }
     return <>{children}</>;
 }
+
+const STATUS_DOT: Record<string, string> = {
+    connected: 'bg-[var(--truth-green)]',
+    connecting: 'bg-[var(--truth-amber)] animate-pulse',
+    error: 'bg-[var(--truth-red)]'
+};
+
+/** The connection dot every live data block shows in its header. */
+export function StatusDot({ status }: { status: string }) {
+    return <div className={`w-2 h-2 rounded-full ${STATUS_DOT[status] ?? 'bg-[var(--text-muted)]'}`} />;
+}

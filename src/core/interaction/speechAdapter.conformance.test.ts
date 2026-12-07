@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { InteractionEngine } from './engine';
-import { MemoryCanvas } from './memoryCanvas';
+import { MemoryCanvas } from '../../../test/speech/memoryCanvas';
 import { recognizerAdapter, type RecognitionLike } from './browserSpeechAdapter';
-import { scriptedSpeechAdapter } from './scriptedSpeechAdapter';
+import { scriptedSpeechAdapter } from '../../../test/speech/scriptedSpeechAdapter';
 import { createSpeechInput, type SpeechAuthority } from './speechInput';
 import { isSpeechObservationV1, type SpeechAdapter, type SpeechObservationV1 } from './speechObservation';
+import { hear } from '../../../test/speech/say';
 
 interface ConformanceScript {
     partials: string[];
@@ -97,7 +98,7 @@ describe.each(drivers)('speech adapter conformance: $name', driver => {
         await input.press();
         const partial = partials[0];
         expect(partial.final).toBe(false);
-        const command = engine.hear(partial);
+        const command = hear(engine, partial);
         expect(command.lifecycle).toBe('refused');
         expect(command.reason).toBe('not-final');
         expect(canvas.blocks).toHaveLength(0);
@@ -136,10 +137,10 @@ describe.each(drivers)('speech adapter conformance: $name', driver => {
         const { canvas, engine, heard, input } = harness(driver.make({ partials: [], final: 'create a researcher' }));
         await input.press();
         await input.release();
-        const again = engine.hear({ ...heard[0], observationId: `${heard[0].observationId}-redelivered` });
+        const again = hear(engine, { ...heard[0], observationId: `${heard[0].observationId}-redelivered` });
         expect(again.lifecycle).toBe('refused');
         expect(again.reason).toBe('duplicate-final');
-        expect(engine.hear(heard[0]).reason).toBe('duplicate-final');
+        expect(hear(engine, heard[0]).reason).toBe('duplicate-final');
         expect(canvas.blocks).toHaveLength(1);
     });
 });
@@ -169,7 +170,7 @@ describe('observation contract', () => {
     it('the engine refuses an invalid observation without an effect', () => {
         const canvas = new MemoryCanvas();
         const engine = new InteractionEngine(canvas);
-        const command = engine.hear({ ...base, transcript: 'create a researcher', audio: 'x' } as SpeechObservationV1);
+        const command = hear(engine, { ...base, transcript: 'create a researcher', audio: 'x' } as SpeechObservationV1);
         expect(command).toMatchObject({ lifecycle: 'refused', reason: 'invalid-observation' });
         expect(canvas.blocks).toHaveLength(0);
     });
@@ -177,18 +178,18 @@ describe('observation contract', () => {
     it('confidence is advisory: low confidence does not block, high confidence does not admit', () => {
         const canvas = new MemoryCanvas();
         const engine = new InteractionEngine(canvas);
-        expect(engine.hear({ ...base, sessionId: 'a', observationId: 'a:1', transcript: 'create a researcher', confidence: 0.01 }).lifecycle).toBe('committed');
-        expect(engine.hear({ ...base, sessionId: 'b', observationId: 'b:1', transcript: 'make it pop', confidence: 1 }).lifecycle).toBe('refused');
+        expect(hear(engine, { ...base, sessionId: 'a', observationId: 'a:1', transcript: 'create a researcher', confidence: 0.01 }).lifecycle).toBe('committed');
+        expect(hear(engine, { ...base, sessionId: 'b', observationId: 'b:1', transcript: 'make it pop', confidence: 1 }).lifecycle).toBe('refused');
         expect(canvas.blocks).toHaveLength(1);
     });
 
     it('a spoken confirm names both the preview observation and the confirming one', () => {
         const canvas = new MemoryCanvas();
-        canvas.add('newsapi_feed', 'News Feed', 0, 0);
+        canvas.add('newsapi_feed', 'News Feed', { x: 0, y: 0 });
         const engine = new InteractionEngine(canvas);
-        const preview = engine.hear({ ...base, sessionId: 'p', observationId: 'p:1', transcript: 'delete news feed' });
+        const preview = hear(engine, { ...base, sessionId: 'p', observationId: 'p:1', transcript: 'delete news feed' });
         expect(preview.lifecycle).toBe('previewing');
-        const confirmed = engine.hear({ ...base, sessionId: 'c', observationId: 'c:1', transcript: 'confirm' });
+        const confirmed = hear(engine, { ...base, sessionId: 'c', observationId: 'c:1', transcript: 'confirm' });
         expect(confirmed.lifecycle).toBe('committed');
         expect(confirmed.speech?.observationId).toBe('c:1');
         expect(confirmed.evidence).toEqual(expect.arrayContaining(['speech-observation:p:1', 'speech-observation:c:1']));

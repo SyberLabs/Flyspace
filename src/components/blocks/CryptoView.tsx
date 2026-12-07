@@ -6,13 +6,11 @@
 
 import { motion } from 'framer-motion';
 import { TrendingUp, TrendingDown, RefreshCw, ExternalLink } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { BlockBodyState } from './BlockSetupCard';
+import { BlockBodyState, StatusDot } from './BlockSetupCard';
+import { itemsOf } from '@/blocks/truth/useFeedBlock';
+import type { OmniData } from '@/core/gateway';
 
-/**
- * Crypto asset data for display
- */
-interface CryptoAsset {
+export interface CryptoAsset {
     id: string;
     symbol: string;
     name: string;
@@ -29,6 +27,27 @@ interface CryptoAsset {
     trend: 'up' | 'down' | 'neutral';
 }
 
+const num = (meta: Record<string, unknown> | undefined, key: string) => (meta?.[key] as number) || 0;
+
+export function toCryptoAssets(data: OmniData | null): CryptoAsset[] {
+    return itemsOf(data).map(item => ({
+        id: item.id,
+        symbol: (item.metadata?.symbol as string) || item.id.toUpperCase(),
+        name: item.title.split(' (')[0] || item.title,
+        image: item.image || '',
+        price: num(item.metadata, 'price'),
+        priceFormatted: (item.metadata?.priceFormatted as string) || item.description || '$0.00',
+        marketCap: num(item.metadata, 'marketCap'),
+        marketCapRank: num(item.metadata, 'marketCapRank'),
+        volume24h: num(item.metadata, 'volume24h'),
+        priceChange24h: num(item.metadata, 'priceChange24h'),
+        priceChangePercent24h: num(item.metadata, 'priceChangePercent24h'),
+        high24h: num(item.metadata, 'high24h'),
+        low24h: num(item.metadata, 'low24h'),
+        trend: (item.metadata?.trend as CryptoAsset['trend']) || 'neutral'
+    }));
+}
+
 interface CryptoViewProps {
     assets: CryptoAsset[];
     status: string;
@@ -42,13 +61,7 @@ export function CryptoView({ assets, status, onRefresh, error }: CryptoViewProps
             {/* Header Controls */}
             <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--citadel-border)]">
                 <div className="flex items-center gap-2">
-                    <div className={cn(
-                        "w-2 h-2 rounded-full",
-                        status === 'connected' ? "bg-[var(--truth-green)]" :
-                            status === 'connecting' ? "bg-[var(--truth-amber)] animate-pulse" :
-                                status === 'error' ? "bg-[var(--truth-red)]" :
-                                    "bg-[var(--text-muted)]"
-                    )} />
+                    <StatusDot status={status} />
                     <span className="text-xs text-[var(--text-muted)]">
                         {assets.length} coins
                     </span>

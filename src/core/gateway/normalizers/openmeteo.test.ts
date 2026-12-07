@@ -36,7 +36,7 @@ describe('openmeteo normalizer', () => {
             calls.push(String(url));
             return { json: async () => ({ current: {} }) } as unknown as Response;
         }));
-        await openmeteoNormalizer.fetchFn('', { latitude: 1, longitude: 2 });
+        await openmeteoNormalizer.fetchFn({ latitude: 1, longitude: 2 });
         expect(calls[0]).toMatch(/^\/api\/public\?/);
         expect(calls[0]).toContain('provider=openmeteo');
         expect(calls[0]).not.toContain('open-meteo.com');

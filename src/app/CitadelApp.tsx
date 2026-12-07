@@ -15,7 +15,7 @@ import { MindDock } from '@/components/mind/MindDock';
 import { SettingsPanel } from '@/components/settings/SettingsPanel';
 import { ContextCaptureModal } from '@/components/mind/ContextCaptureModal';
 import { useToolStore } from '@/core/stores';
-import { useMindShellSync, useShellNavigation } from '@/core/hooks';
+import { useShellNavigation } from '@/core/hooks';
 import { VoiceControl } from '@/components/voice/VoiceControl';
 import { startKeyVault } from '@/core/capabilities/keyVault';
 
@@ -35,9 +35,6 @@ export default function CitadelApp() {
     const [isMindOpen, setIsMindOpen] = useState(false);
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isShellsOpen, setIsShellsOpen] = useState(false);
-
-    // Initialize Mind-Shell synchronization
-    useMindShellSync();
 
     // Initialize shell keyboard navigation (Cmd+0-9)
     useShellNavigation();

@@ -175,10 +175,6 @@ export function finishExecution(
     });
 }
 
-export function executionRecord(runId: string): ExecutionRecord | undefined {
-    return executionRecords().find(record => record.runId === runId);
-}
-
 /** One on_create firing per block instance. A remount does not claim again. */
 export function claimCreateTrigger(instanceId: string): boolean {
     const claims = useExecutionLedger.getState().createClaims;

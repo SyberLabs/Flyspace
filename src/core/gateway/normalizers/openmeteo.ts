@@ -9,6 +9,7 @@ import {
     createOmniData,
     createOmniError
 } from '../omnidata.schema';
+import { isRecord } from '@/lib/utils';
 
 interface OpenMeteoResponse {
     latitude?: number;
@@ -30,17 +31,12 @@ interface OpenMeteoResponse {
     error?: boolean | { message?: string };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 export const openmeteoNormalizer: ApiTypeDefinition<OpenMeteoResponse> = {
     category: 'weather',
-    displayName: 'Open-Meteo',
     cacheTtlMs: 15 * 60 * 1000,
     rateLimitMs: 2000,
 
-    fetchFn: async (_apiKey, params) => {
+    fetchFn: async (params) => {
         const query = new URLSearchParams({ provider: 'openmeteo' });
         if (params?.latitude != null) query.set('latitude', String(params.latitude));
         if (params?.longitude != null) query.set('longitude', String(params.longitude));

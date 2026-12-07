@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { blockRegistry } from '../registry/BlockRegistry';
 import {
     clearCapabilities,
@@ -7,7 +7,26 @@ import {
 } from './registry';
 import { executeCapability, unbindLocalHandler } from './execute';
 import { readCapability } from './state';
-import { setSpeechEngine, speechRecognitionMessage, type SpeechEngine } from './speech';
+import { listenWith, setSpeechEngine, type SpeechEngine } from './speech';
+import { recognizerAdapter, type RecognitionLike } from '../interaction/browserSpeechAdapter';
+
+function fakeRecognizer(): RecognitionLike & { say(text: string): void } {
+    const recognizer: RecognitionLike & { say(text: string): void } = {
+        continuous: false,
+        interimResults: false,
+        lang: '',
+        onresult: null,
+        onerror: null,
+        onend: null,
+        start() {},
+        stop() { recognizer.onend?.(); },
+        abort() { recognizer.onend?.(); },
+        say(text) {
+            recognizer.onresult?.({ results: [Object.assign([{ transcript: text }], { isFinal: false })] });
+        }
+    };
+    return recognizer;
+}
 
 function fakeEngine(transcript = 'hello there'): SpeechEngine & { spoken: string[]; langs: Array<string | undefined> } {
     const spoken: string[] = [];
@@ -93,10 +112,29 @@ describe('speech capabilities', () => {
         expect(silent.error?.message).toBe('No speech recognized');
     });
 
-    it('names a denied microphone as permission denied', () => {
-        expect(speechRecognitionMessage('not-allowed')).toBe('Permission denied');
-        expect(speechRecognitionMessage('service-not-allowed')).toBe('Permission denied');
-        expect(speechRecognitionMessage('network')).toBe('Speech recognition service is unreachable');
+    it('listens on the push-to-talk recognizer until the speaker pauses', async () => {
+        vi.useFakeTimers();
+        const recognizer = fakeRecognizer();
+        const heard = listenWith(recognizerAdapter(() => recognizer), 'en-GB');
+        await vi.advanceTimersByTimeAsync(0);
+        expect(recognizer.lang).toBe('en-GB');
+        recognizer.say('noted');
+        await vi.advanceTimersByTimeAsync(1_500);
+        await expect(heard).resolves.toBe('noted');
+        vi.useRealTimers();
+    });
+
+    it('names a denied microphone as permission denied', async () => {
+        vi.useFakeTimers();
+        const recognizer = fakeRecognizer();
+        const heard = listenWith(recognizerAdapter(() => recognizer));
+        await vi.advanceTimersByTimeAsync(0);
+        recognizer.onerror?.({ error: 'not-allowed' });
+        recognizer.say('ignored');
+        const failed = expect(heard).rejects.toMatchObject({ code: 'permission-denied' });
+        await vi.advanceTimersByTimeAsync(1_500);
+        await failed;
+        vi.useRealTimers();
     });
 
     it('brings builtins back after they are cleared', () => {

@@ -157,10 +157,6 @@ export function ShellPanel({ isOpen, onClose }: ShellPanelProps) {
         panelRef.current?.focus();
     };
 
-    // Group shells by type
-    const systemShells = shells.filter(s => s.type === 'system');
-    const customShells = shells.filter(s => s.type === 'custom');
-    const templateShells = shells.filter(s => s.type === 'template');
 
     return (
         <AnimatePresence>
@@ -283,51 +279,11 @@ export function ShellPanel({ isOpen, onClose }: ShellPanelProps) {
                                 </div>
                             )}
 
-                            {/* System Shells */}
-                            {systemShells.length > 0 && (
-                                <ShellSection
-                                    title="System Shells"
-                                    shells={systemShells}
-                                    activeShellId={currentActiveShell}
-                                    onLoad={handleLoadShell}
-                                    onDelete={handleDeleteShell}
-                                    onDuplicate={handleDuplicateShell}
-                                    onAssignHotkey={handleAssignHotkey}
-                                    getHotkeyForShell={getHotkeyForShell}
-                                    pendingDeleteId={pendingDeleteId}
-                                    onConfirmDelete={handleConfirmDelete}
-                                    onCancelDelete={handleCancelDelete}
-                                    hotkeyPickerId={hotkeyPickerId}
-                                    onChooseHotkey={handleChooseHotkey}
-                                    onCancelHotkey={handleCancelHotkey}
-                                />
-                            )}
-
                             {/* Custom Shells */}
-                            {customShells.length > 0 && (
+                            {shells.length > 0 && (
                                 <ShellSection
                                     title="Custom Shells"
-                                    shells={customShells}
-                                    activeShellId={currentActiveShell}
-                                    onLoad={handleLoadShell}
-                                    onDelete={handleDeleteShell}
-                                    onDuplicate={handleDuplicateShell}
-                                    onAssignHotkey={handleAssignHotkey}
-                                    getHotkeyForShell={getHotkeyForShell}
-                                    pendingDeleteId={pendingDeleteId}
-                                    onConfirmDelete={handleConfirmDelete}
-                                    onCancelDelete={handleCancelDelete}
-                                    hotkeyPickerId={hotkeyPickerId}
-                                    onChooseHotkey={handleChooseHotkey}
-                                    onCancelHotkey={handleCancelHotkey}
-                                />
-                            )}
-
-                            {/* Template Shells */}
-                            {templateShells.length > 0 && (
-                                <ShellSection
-                                    title="Templates"
-                                    shells={templateShells}
+                                    shells={shells}
                                     activeShellId={currentActiveShell}
                                     onLoad={handleLoadShell}
                                     onDelete={handleDeleteShell}

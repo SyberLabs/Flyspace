@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils';
 // Schema-bearing value types for capability ports and manifests.
 // This is a closed JSON-Schema subset OMNI can validate without a parser
 // dependency. It is the native contract. OmniData is a separate projection.
@@ -37,10 +38,6 @@ const SCHEMA_KEYS = new Set([
     'kind', 'description', 'enum', 'properties', 'required', 'items',
     'additionalProperties', 'format', 'nullable'
 ]);
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /** An own property of a schema map. A name Object.prototype defines is not one. */
 function own<T>(record: Record<string, T> | undefined, name: string): T | undefined {

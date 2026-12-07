@@ -10,7 +10,6 @@ import {
     createOmniData,
     createOmniError
 } from '../omnidata.schema';
-import { debug } from '../../debug';
 
 /**
  * Hacker News story item
@@ -37,20 +36,16 @@ type HackerNewsRawResponse = HNStory[] | { error?: string };
  */
 export const hackernewsNormalizer: ApiTypeDefinition<HackerNewsRawResponse> = {
     category: 'news',
-    displayName: 'Hacker News',
     cacheTtlMs: 5 * 60 * 1000,  // 5 minute cache
     rateLimitMs: 5 * 1000,      // 5 seconds between calls
 
-    fetchFn: async (_apiKey, params) => {
+    fetchFn: async (params) => {
         const limit = (params?.limit as number) || 30;
         const storyType = (params?.type as string) || 'top';  // top, new, best, ask, show, job
-
-        debug('[HackerNews] 🎯 Starting fetch...', { limit, storyType });
 
         try {
             // Step 1: Get story IDs
             const endpoint = `https://hacker-news.firebaseio.com/v0/${storyType}stories.json`;
-            debug('[HackerNews] 📡 Fetching story IDs from:', endpoint);
 
             const idsResponse = await fetch(endpoint);
             if (!idsResponse.ok) {
@@ -58,7 +53,6 @@ export const hackernewsNormalizer: ApiTypeDefinition<HackerNewsRawResponse> = {
             }
 
             const storyIds: number[] = await idsResponse.json();
-            debug('[HackerNews] 📋 Got', storyIds.length, 'story IDs, fetching top', limit);
 
             // Step 2: Fetch individual stories (in parallel, limited to requested count)
             const storyPromises = storyIds.slice(0, limit).map(async (id) => {
@@ -71,29 +65,19 @@ export const hackernewsNormalizer: ApiTypeDefinition<HackerNewsRawResponse> = {
             const stories = await Promise.all(storyPromises);
             const validStories = stories.filter((s): s is HNStory => s !== null && s.type === 'story');
 
-            debug('[HackerNews] ✅ Fetched', validStories.length, 'stories');
-
             if (validStories.length > 0) {
-                debug('[HackerNews] 🔍 Top story:', {
-                    title: validStories[0].title?.substring(0, 50),
-                    score: validStories[0].score,
-                    comments: validStories[0].descendants
-                });
             }
 
             return validStories;
         } catch (error) {
-            debug('[HackerNews] ⚠️ Fetch error:', error);
             return { error: error instanceof Error ? error.message : 'Unknown error' };
         }
     },
 
     normalizeFn: (raw) => {
-        debug('[HackerNews] 🔄 Normalizing response...');
 
         // Handle error response
         if (!Array.isArray(raw) && 'error' in raw && raw.error) {
-            debug('[HackerNews] ⚠️ API returned error:', raw.error);
             return createOmniError('hackernews', 'news', {
                 code: 'API_ERROR',
                 message: raw.error,
@@ -102,10 +86,8 @@ export const hackernewsNormalizer: ApiTypeDefinition<HackerNewsRawResponse> = {
         }
 
         const stories = raw as HNStory[];
-        debug('[HackerNews] 📊 Processing', stories.length, 'stories');
 
         if (stories.length === 0) {
-            debug('[HackerNews] ⚠️ No stories received');
             return createOmniData('hackernews', 'news', { items: [] }, 300000);
         }
 
@@ -152,8 +134,6 @@ export const hackernewsNormalizer: ApiTypeDefinition<HackerNewsRawResponse> = {
                 }
             };
         });
-
-        debug('[HackerNews] ✅ Normalized', items.length, 'items');
 
         return createOmniData('hackernews', 'news', { items }, 300000);
     }
