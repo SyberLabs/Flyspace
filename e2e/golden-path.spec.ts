@@ -7,10 +7,10 @@ import { freshStart, spawnInvestor } from './helpers';
  * Every shipped bug this cycle lived in the UI wiring layer that unit tests
  * can't see. This drives what the public preview promises, end to end:
  *
- *   spawn Investor shell → blocks render → wires are live → Think says AI
+ *   spawn Investor shell → blocks render → wires are live → personas say AI
  *   answers are off → everything survives a reload.
  */
-test('golden path: spawn Investor → live wires → Think explains → persists', async ({ page }) => {
+test('golden path: spawn Investor → live wires → AI-off notice → persists', async ({ page }) => {
     // 1 · Boot from scratch (both persistence engines wiped, so the later
     //     persistence assertions cannot pass vacuously on prior-run data), then
     //     spawn the Investor shell from the Store.
@@ -24,14 +24,13 @@ test('golden path: spawn Investor → live wires → Think explains → persists
     await expect(page.getByTestId('wire').first()).toBeVisible();
     expect(await page.getByTestId('wire').count()).toBeGreaterThanOrEqual(5);
 
-    // 4 · Think commits the preview's refusal into the conversation.
-    await page.getByTitle('Think').first().click();
-    const refusal = page.getByText(/AI answers are off in the public preview\. Live data and wires still work\./);
-    await expect(refusal).toBeVisible();
+    // 4 · Personas say AI answers are off; there is nothing to send.
+    const notice = page.getByText(/AI answers are off in the public preview\. Live data and wires still work\./).first();
+    await expect(notice).toBeVisible();
 
-    // 5 · Reload: the shell (blocks, wires, conversation) survives.
+    // 5 · Reload: the shell (blocks, wires) survives.
     await page.reload();
     await expect(page.getByText('Analyst').first()).toBeVisible();
     await expect(page.getByTestId('wire').first()).toBeVisible();
-    await expect(refusal).toBeVisible();
+    await expect(notice).toBeVisible();
 });

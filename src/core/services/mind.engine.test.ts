@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { thinkInPreview } from './mind.engine';
-import { PREVIEW_AI_OFF_MESSAGE } from './personaTurn.service';
+import { PREVIEW_AI_OFF_MESSAGE, thinkInPreview } from './mind.engine';
 import { useBlockStore, useMindStore } from '@/core/stores';
 import { useWireStore } from '@/core/stores/wireStore';
 import type { BlockInstance } from '@/core/schemas/block.schema';

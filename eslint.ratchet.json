@@ -232,7 +232,6 @@
     "src/core/registry/ViewRegistry.tsx",
     "src/core/schemas/api.schema.test.ts",
     "src/core/services/mind.engine.ts",
-    "src/core/services/personaTurn.service.ts",
     "src/core/services/port.service.ts",
     "src/core/services/server/public.providers.ts",
     "src/core/stores/blockStore.ts",

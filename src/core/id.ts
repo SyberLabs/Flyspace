@@ -4,8 +4,6 @@
 // Every id OmniOS mints (blocks, wires, shells, memory entries, chat messages,
 // speech sessions, idempotency keys) comes from here, so uniqueness has one
 // proof instead of a dozen hand-rolled `Date.now()` + `Math.random` strings.
-// Two chat messages created in the same millisecond used to share an id, and
-// the draft filter in the persona turn then deleted the earlier answer.
 //
 // Call sites keep their own prefix (`wire_`, `msg-`, ...) in front of the
 // value. Ids are compared only by equality; nothing parses a timestamp or a

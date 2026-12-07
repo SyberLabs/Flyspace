@@ -4,7 +4,8 @@
 
 import { useBlockStore, useMindStore } from '@/core/stores';
 import { useWireStore } from '@/core/stores/wireStore';
-import { PREVIEW_AI_OFF_MESSAGE } from './personaTurn.service';
+
+export const PREVIEW_AI_OFF_MESSAGE = 'AI answers are off in the public preview. Live data and wires still work.';
 
 const NO_SCOPE_ERROR =
     'Nothing to think about: no wired or pinned blocks in this shell. Wire a block to another block, or pin one, first.';
