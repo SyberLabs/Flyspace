@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { VoiceControl } from './VoiceControl';
 import { useBlockStore, useUIStore } from '@/core/stores';
 import { spatialSession } from '@/core/interaction/session';
-import { scriptedSpeechAdapter } from '@/core/interaction/scriptedSpeechAdapter';
+import { scriptedSpeechAdapter } from '../../../test/speech/scriptedSpeechAdapter';
 import type { SpeechFeedbackAdapter } from '@/core/interaction/speechFeedback';
 
 function voice(): SpeechFeedbackAdapter & { spoken: string[] } {

@@ -100,7 +100,6 @@ function intentToResult(intent: SpeechIntent, observationId: string, via: Compil
         case 'confirm':
             return proposal('CONFIRM', observationId, {}, via);
         case 'select':
-        case 'keep':
             return refuse('unrecognized-speech', via);
     }
 }

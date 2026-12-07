@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createPushToTalk } from './pushToTalk';
 import { recognizerAdapter, type RecognitionLike } from './browserSpeechAdapter';
-import { scriptedSpeechAdapter } from './scriptedSpeechAdapter';
+import { scriptedSpeechAdapter } from '../../../test/speech/scriptedSpeechAdapter';
 import type { SpeechCapture, SpeechObservationV1 } from './speechObservation';
 
 function recognizer(overrides: Partial<RecognitionLike> = {}): RecognitionLike {

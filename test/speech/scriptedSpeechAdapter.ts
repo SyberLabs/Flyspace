@@ -8,7 +8,7 @@ import {
     type SpeechCapture,
     type SpeechErrorCode,
     type SpeechObservationV1
-} from './speechObservation';
+} from '@/core/interaction/speechObservation';
 
 export interface SpeechScript {
     partials?: string[];
@@ -78,7 +78,7 @@ export function scriptedSpeechAdapter(
                         endedAtMs: now(),
                         ...(current.confidence !== undefined ? { confidence: current.confidence } : {})
                     });
-                    if (current.echoFinal) input.onObservation(final);
+                    if (current.echoFinal === true) input.onObservation(final);
                     return final;
                 },
                 async cancel() {
