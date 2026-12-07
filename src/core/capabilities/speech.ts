@@ -1,10 +1,13 @@
 // Built-in speech capability. Speak and Listen are local handlers on the
 // same manifest gate as OpenAPI — manual invocation, no secret, no network.
 // The browser engine is replaceable so tests never touch a real microphone.
+// Listen uses the push-to-talk recognizer; there is one speech engine.
 
 import { newId } from '../id';
 import { sealManifest, validateManifest, type CapabilityManifest } from './manifest';
 import type { LocalCall } from './execute';
+import { browserSpeechAdapter } from '../interaction/browserSpeechAdapter';
+import { SpeechAdapterError, type SpeechAdapter } from '../interaction/speechObservation';
 
 const MAX_UTTERANCE = 5_000;
 
@@ -164,11 +167,10 @@ function listenManifest(): CapabilityManifest {
 const browserSpeechEngine: SpeechEngine = {
     supported() {
         if (typeof window === 'undefined') return { speak: false, listen: false };
-        const recognition = speechRecognitionCtor();
         const voices = window.speechSynthesis?.getVoices() ?? [];
         return {
             speak: voices.length > 0,
-            listen: typeof recognition === 'function'
+            listen: typeof (window.SpeechRecognition ?? window.webkitSpeechRecognition) === 'function'
         };
     },
 
@@ -227,82 +229,47 @@ const browserSpeechEngine: SpeechEngine = {
     },
 
     listen(lang?: string, session?: SpeechSession) {
-        const Ctor = speechRecognitionCtor();
-        if (!Ctor) return Promise.reject(new Error('Speech recognition is not available in this browser'));
-        return new Promise((resolve, reject) => {
-            const recognition = new Ctor();
-            let settled = false;
-            const finish = (fn: () => void) => {
-                if (settled) return;
-                settled = true;
-                window.clearTimeout(timer);
-                try {
-                    recognition.stop();
-                } catch {
-                    // The session may already have ended.
-                }
-                fn();
-            };
-            session?.signal.addEventListener('abort', () => {
-                finish(() => reject(new DOMException('Speech canceled', 'AbortError')));
-            }, { once: true });
-            const timer = window.setTimeout(() => {
-                finish(() => reject(new Error('Speech recognition timed out')));
-            }, 15_000);
-            recognition.lang = lang || 'en-US';
-            recognition.interimResults = true;
-            recognition.maxAlternatives = 1;
-            recognition.onresult = (event: SpeechRecognitionEventLike) => {
-                const list = event.results;
-                const latest = list && list.length > 0 ? list[list.length - 1] : undefined;
-                const transcript = latest?.[0]?.transcript ?? '';
-                if (latest?.isFinal === true) finish(() => resolve(transcript));
-            };
-            recognition.onerror = (event: { error?: string }) => {
-                const code = event.error || 'failed';
-                if (code === 'aborted') {
-                    finish(() => reject(new DOMException('Speech canceled', 'AbortError')));
-                    return;
-                }
-                finish(() => reject(new Error(speechRecognitionMessage(code))));
-            };
-            recognition.onend = () => finish(() => reject(new Error('No speech recognized')));
-            recognition.start();
-        });
+        return listenWith(browserSpeechAdapter(), lang, session?.signal);
     }
 };
 
-export function speechRecognitionMessage(code: string): string {
-    if (code === 'not-allowed' || code === 'service-not-allowed') return 'Permission denied';
-    if (code === 'audio-capture') return 'No microphone is available';
-    if (code === 'network') return 'Speech recognition service is unreachable';
-    if (code === 'aborted') return 'Speech canceled';
-    return `Speech recognition failed (${code})`;
-}
+/** Stop listening this long after the last words, or at the limit. */
+const QUIET_MS = 1_500;
+const LISTEN_LIMIT_MS = 15_000;
 
-interface SpeechRecognitionAlternative {
-    transcript?: string;
-}
-
-interface SpeechRecognitionResultLike {
-    isFinal?: boolean;
-    0?: SpeechRecognitionAlternative;
-    [index: number]: SpeechRecognitionAlternative | undefined;
-}
-
-interface SpeechRecognitionEventLike {
-    results?: ArrayLike<SpeechRecognitionResultLike> & { length: number };
-}
-
-interface SpeechRecognitionLike {
-    lang: string;
-    interimResults: boolean;
-    maxAlternatives: number;
-    onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-    onerror: ((event: { error?: string }) => void) | null;
-    onend: (() => void) | null;
-    start: () => void;
-    stop: () => void;
+/**
+ * One Listen run on the same recognizer as push-to-talk: capture until the
+ * speaker pauses, then return the final transcript ('' when nothing was heard).
+ */
+export async function listenWith(adapter: SpeechAdapter, lang?: string, signal?: AbortSignal): Promise<string> {
+    const controller = new AbortController();
+    let done: () => void = () => undefined;
+    const quiet = new Promise<void>(resolve => { done = resolve; });
+    let pause: ReturnType<typeof setTimeout> | undefined;
+    const limit = setTimeout(() => done(), LISTEN_LIMIT_MS);
+    const onAbort = () => { controller.abort(); done(); };
+    signal?.addEventListener('abort', onAbort, { once: true });
+    try {
+        const capture = await adapter.start({
+            sessionId: newId(),
+            locale: lang ?? 'en-US',
+            signal: controller.signal,
+            onObservation() {
+                clearTimeout(pause);
+                pause = setTimeout(() => done(), QUIET_MS);
+            }
+        });
+        await quiet;
+        if (signal?.aborted) throw new DOMException('Speech canceled', 'AbortError');
+        return (await capture.stop())?.transcript ?? '';
+    } catch (error) {
+        if (error instanceof SpeechAdapterError && error.code === 'aborted') throw new DOMException('Speech canceled', 'AbortError');
+        throw error;
+    } finally {
+        clearTimeout(pause);
+        clearTimeout(limit);
+        signal?.removeEventListener('abort', onAbort);
+    }
 }
 
 function whenVoices(synth: SpeechSynthesis): Promise<SpeechSynthesisVoice[]> {
@@ -319,13 +286,4 @@ function whenVoices(synth: SpeechSynthesis): Promise<SpeechSynthesisVoice[]> {
         synth.addEventListener('voiceschanged', finish);
         synth.getVoices();
     });
-}
-
-function speechRecognitionCtor(): (new () => SpeechRecognitionLike) | undefined {
-    if (typeof window === 'undefined') return undefined;
-    const host = window as Window & {
-        SpeechRecognition?: new () => SpeechRecognitionLike;
-        webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-    };
-    return host.SpeechRecognition ?? host.webkitSpeechRecognition;
 }
