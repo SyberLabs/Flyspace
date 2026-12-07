@@ -32,13 +32,10 @@ export interface WireFilters {
 type WireStatus = 'active' | 'stale' | 'error' | 'disconnected';
 
 /**
- * Wire type - defines data flow semantics
+ * Wire type. Every wire is push (the target sees the source's latest data).
+ * Older saves may hold other strings; nothing reads them.
  */
-export type WireType =
-    | 'push'       // Auto-send when source updates (default)
-    | 'pull'       // Target requests data on-demand
-    | 'contextual' // Feed into AI context window (for personas)
-    | 'reactive';  // Trigger computation on change
+type WireType = 'push';
 
 /**
  * A wire connecting a data block to a persona block

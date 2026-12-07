@@ -36,28 +36,13 @@ describe('MindPanel a11y', () => {
         render(<MindPanel isOpen onClose={onClose} />);
         const dialog = screen.getByRole('dialog', { name: 'The Mind' });
         expect(within(dialog).getByRole('button', { name: 'Close The Mind' })).toBeTruthy();
-        expect(within(dialog).getByRole('button', { name: 'Cursor Mode' })).toBeTruthy();
-        expect(within(dialog).getByRole('button', { name: 'Context Highlighter' })).toBeTruthy();
         fireEvent.keyDown(dialog, { key: 'Escape' });
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 
-    it('leaves Escape to the context capture while that is open, so the panel stays', async () => {
-        vi.spyOn(window, 'getSelection').mockReturnValue({ toString: () => 'A market prices an event.' } as Selection);
-        const onClose = vi.fn();
-        render(<MindPanel isOpen onClose={onClose} />);
-        const dialog = screen.getByRole('dialog', { name: 'The Mind' });
-        fireEvent.click(within(dialog).getByRole('button', { name: 'Context Highlighter' }));
-        fireEvent.mouseUp(dialog);
-        await screen.findByText('Capture Context', { exact: false });
-
-        fireEvent.keyDown(dialog, { key: 'Escape' });
-        expect(onClose).not.toHaveBeenCalled();
-    });
-
-    it('offers no Think in the preview: the button is there and disabled', () => {
+    it('offers no Think in the preview', () => {
         render(<MindPanel isOpen onClose={vi.fn()} />);
-        expect((screen.getByRole('button', { name: /Think/ }) as HTMLButtonElement).disabled).toBe(true);
+        expect(screen.queryByRole('button', { name: /Think/ })).toBeNull();
     });
 
     it('renders nothing when closed', () => {

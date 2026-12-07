@@ -9,7 +9,7 @@ import { useMemo, useState, useCallback } from 'react';
 import { useWireStore } from '@/core/stores/wireStore';
 import { useBlockStore } from '@/core/stores';
 import { useUIStore } from '@/core/stores/uiStore';
-import { DataWire, WireType } from '@/core/schemas/wire.schema';
+import { DataWire } from '@/core/schemas/wire.schema';
 import { elbow, polylineToPath, midpoint } from './wirePath';
 
 interface WireRendererProps {
@@ -18,15 +18,8 @@ interface WireRendererProps {
     shellId?: string;
 }
 
-/**
- * Wire type colors (SyberLabs Atlas v2: blue, success, violet, amber)
- */
-const WIRE_COLORS: Record<WireType, string> = {
-    push: '#4890f0',
-    pull: '#6ff5a8',
-    contextual: '#9a6bff',
-    reactive: '#ffb54a'
-};
+/** Wire color (SyberLabs Atlas v2 blue). */
+const WIRE_COLOR = '#4890f0';
 
 const STROKE = 1.75;
 const STROKE_EMPHASIS = 2.5;
@@ -37,7 +30,7 @@ function wireColor(wire: DataWire): string {
     if (wire.status === 'error') return '#ef4444';
     if (wire.status === 'stale') return '#f59e0b';
     if (wire.status === 'disconnected') return '#6b7280';
-    return WIRE_COLORS[wire.wireType || 'push'];
+    return WIRE_COLOR;
 }
 
 export function WireRenderer({ activeDragId, dragDelta, shellId }: WireRendererProps) {

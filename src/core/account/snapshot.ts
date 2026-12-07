@@ -17,7 +17,7 @@ export function captureLiveStores(): OmniVaultExport {
     return { format: 'omni-vault-export', version: 1, exportedAt: Date.now(), data: {
         'omni-blocks': envelope({ blocks: blocks.blocks, activeShellId: blocks.activeShellId }, 2),
         'omni-wires': envelope({ wires: wires.wires }, 2),
-        'omni-shells': envelope({ shells: shells.shells, activeShellId: shells.activeShellId, hotkeySlots: shells.hotkeySlots, currentPersona: shells.currentPersona, currentAesthetic: shells.currentAesthetic }, 1),
+        'omni-shells': envelope({ shells: shells.shells, activeShellId: shells.activeShellId, hotkeySlots: shells.hotkeySlots }, 1),
         'omni-mind': envelope({ personas: mind.personas, activePersonaId: mind.activePersonaId, contextPools: mind.contextPools }, 1),
         'omni-settings': envelope({ useMockData: settings.useMockData, gridSnapping: settings.gridSnapping, gridSize: settings.gridSize }, 1),
         'omni-capabilities': envelope({ manifests: capabilities.manifests, stale: capabilities.stale }, 2)
@@ -44,7 +44,8 @@ export function validateStoreEnvelopes(snapshot: OmniVaultExport): void {
     const blocks = states['omni-blocks']; check(blocks.activeShellId, 'string', 'activeShellId'); records(blocks.blocks, BLOCK_INSTANCE_SHAPE, 'blocks');
     records(states['omni-wires'].wires, DATA_WIRE_SHAPE, 'wires');
     const shells = states['omni-shells'];
-    check(shells, { activeShellId: 'string|null', hotkeySlots: 'object', currentPersona: 'string', currentAesthetic: 'string' }, 'shells');
+    // Older backups also carry currentPersona/currentAesthetic; they are ignored.
+    check(shells, { activeShellId: 'string|null', hotkeySlots: 'object' }, 'shells');
     records(shells.shells, SHELL_CONFIG_SHAPE, 'shells');
     for (const shell of shells.shells as Record<string, unknown>[]) { records(shell.blocks, SHELL_BLOCK_SHAPE, 'shell.blocks'); records(shell.wires, DATA_WIRE_SHAPE, 'shell.wires'); }
     const mind = states['omni-mind'];

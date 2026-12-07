@@ -5,7 +5,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useMindStore } from '@/core/stores';
 import type { PersonaConfig, ContextPool } from '@/core/schemas/mind.schema';
-import { ContextCaptureModal } from './ContextCaptureModal';
 import './MindPanel.css';
 interface MindPanelProps {
     isOpen: boolean;
@@ -15,27 +14,9 @@ interface MindPanelProps {
 export function MindPanel({ isOpen, onClose }: MindPanelProps) {
     const [activeTab, setActiveTab] = useState<'personas' | 'context'>('personas');
 
-    // Tool state
-    const [activeTool, setActiveTool] = useState<'cursor' | 'highlighter'>('cursor');
-    const [selectionModalOpen, setSelectionModalOpen] = useState(false);
-    const [selectedText, setSelectedText] = useState('');
-
     const { personas, activePersonaId, contextPools, setActivePersona, clearEphemeralContext } = useMindStore();
 
     const activePersona = personas.find(p => p.id === activePersonaId);
-
-    // Highlighter Listener
-    const handleMouseUp = () => {
-        if (activeTool !== 'highlighter') return;
-
-        const selection = window.getSelection();
-        const text = selection?.toString().trim();
-
-        if (text && text.length > 0) {
-            setSelectedText(text);
-            setSelectionModalOpen(true);
-        }
-    };
 
     // Initial focus lands on the dialog itself when it opens.
     const panelRef = useRef<HTMLDivElement>(null);
@@ -43,18 +24,14 @@ export function MindPanel({ isOpen, onClose }: MindPanelProps) {
         if (isOpen) panelRef.current?.focus();
     }, [isOpen]);
 
-    // Escape closes the panel unless the context capture modal is open; it owns
-    // the key while it is up.
     const handlePanelKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-        if (e.key !== 'Escape') return;
-        if (selectionModalOpen) return;
-        onClose();
+        if (e.key === 'Escape') onClose();
     };
 
     if (!isOpen) return null;
 
     return (
-        <div className="mind-panel-overlay" onClick={onClose} onMouseUp={handleMouseUp}>
+        <div className="mind-panel-overlay" onClick={onClose}>
             {/* Modal: the overlay covers the canvas and a click on it closes */}
             <div
                 ref={panelRef}
@@ -63,7 +40,7 @@ export function MindPanel({ isOpen, onClose }: MindPanelProps) {
                 aria-labelledby="mind-panel-title"
                 tabIndex={-1}
                 onKeyDown={handlePanelKeyDown}
-                className={`mind-panel ${activeTool === 'highlighter' ? 'cursor-text' : ''}`}
+                className="mind-panel"
                 onClick={e => e.stopPropagation()}
             >
                 {/* Glossy highlight overlay */}
@@ -86,28 +63,6 @@ export function MindPanel({ isOpen, onClose }: MindPanelProps) {
                             <h2 id="mind-panel-title">The Mind</h2>
                             <span className="mind-subtitle">Cognitive Substrate v2.0</span>
                         </div>
-                    </div>
-
-                    {/* Tool Strip */}
-                    <div className="flex bg-black/20 rounded-lg p-1 gap-1 border border-white/5 mx-4">
-                        <button
-                            className={`p-1.5 rounded text-sm transition-colors ${activeTool === 'cursor' ? 'bg-white/10 text-white' : 'text-white/50 hover:text-white'}`}
-                            onClick={() => setActiveTool('cursor')}
-                            title="Cursor Mode"
-                            aria-label="Cursor Mode"
-                            aria-pressed={activeTool === 'cursor'}
-                        >
-                            🖱️
-                        </button>
-                        <button
-                            className={`p-1.5 rounded text-sm transition-colors ${activeTool === 'highlighter' ? 'bg-[var(--cyan-glow)]/20 text-[var(--cyan-glow)]' : 'text-white/50 hover:text-white'}`}
-                            onClick={() => setActiveTool('highlighter')}
-                            title="Context Highlighter"
-                            aria-label="Context Highlighter"
-                            aria-pressed={activeTool === 'highlighter'}
-                        >
-                            🖊️
-                        </button>
                     </div>
 
                     <button className="mind-close" onClick={onClose} aria-label="Close The Mind">✕</button>
@@ -146,7 +101,7 @@ export function MindPanel({ isOpen, onClose }: MindPanelProps) {
                             )}
                         </main>
 
-                        {/* Footer with Think Button */}
+                        {/* Footer: the active persona */}
                         <footer className="mind-footer">
                             {activePersona && (
                                 <div className="active-persona-badge">
@@ -155,19 +110,9 @@ export function MindPanel({ isOpen, onClose }: MindPanelProps) {
                                     <span className="persona-status">Active</span>
                                 </div>
                             )}
-
-                            <button className="think-button" disabled>
-                                <span className="think-icon">✨</span>
-                                <span>Think</span>
-                            </button>
                         </footer>
                 </>
 
-                <ContextCaptureModal
-                    isOpen={selectionModalOpen}
-                    onClose={() => setSelectionModalOpen(false)}
-                    selectedText={selectedText}
-                />
             </div>
 
         </div>

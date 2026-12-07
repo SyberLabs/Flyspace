@@ -562,7 +562,7 @@
 }
 
 /* ============================================
-   FOOTER - Premium Think Button
+   FOOTER - active persona
    ============================================ */
 
 .mind-footer {
@@ -605,45 +605,6 @@
     border-radius: 4px;
     margin-left: 0.25rem;
 }
-
-.think-button {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 1rem;
-    background: linear-gradient(135deg, var(--citadel-primary) 0%, #8b5cf6 100%);
-    border: none;
-    border-radius: 8px;
-    color: white;
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
-}
-
-.think-button:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
-}
-
-.think-button:disabled {
-    opacity: 0.7;
-    cursor: not-allowed;
-}
-
-.think-icon {
-    font-size: 1rem;
-}
-
-@keyframes spin {
-    from {
-        transform: rotate(0deg);
-    }
-
-    to {
-        transform: rotate(360deg);
-    }}
 
 /* ============================================
    IMPROVED CONTENT SPACING
