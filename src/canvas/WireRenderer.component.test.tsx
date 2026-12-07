@@ -50,4 +50,17 @@ describe('WireRenderer', () => {
         expect(drawn?.getAttribute('data-source-id')).toBe('src');
         expect(drawn?.getAttribute('data-target-id')).toBe('dst');
     });
+
+    it('draws an elbow from the source output to the target input', () => {
+        const { container } = render(<WireRenderer />);
+        const d = container.querySelector('[data-wire-main="true"]')?.getAttribute('d') ?? '';
+        expect(d.startsWith('M 116 40')).toBe(true);
+        expect(d.endsWith('L 284 40')).toBe(true);
+    });
+
+    it('follows a dragged block', () => {
+        const { container } = render(<WireRenderer activeDragId="dst" dragDelta={{ x: 0, y: 100 }} />);
+        const d = container.querySelector('[data-wire-main="true"]')?.getAttribute('d') ?? '';
+        expect(d.endsWith('L 284 140')).toBe(true);
+    });
 });

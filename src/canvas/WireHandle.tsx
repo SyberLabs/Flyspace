@@ -11,7 +11,7 @@ import { Plug } from 'lucide-react';
 import { spatialSession } from '@/core/interaction/session';
 import { PortSchema, PortDataType } from '@/core/schemas/block.schema';
 import { cn } from '@/lib/utils';
-import { polylineToPath } from './routing/svgPath';
+import { polylineToPath } from './wirePath';
 
 interface WireHandleProps {
     blockId: string;
@@ -143,7 +143,7 @@ export function WireHandle({ blockId, side, ports = [], connectionCount = 0 }: W
     const isConnected = connectionCount > 0;
 
     // Live preview while dragging: a circuit-style elbow (out, across, in),
-    // matching the routed wires it will become.
+    // matching the wires it will become.
     const getDragPath = () => {
         if (!dragState) return '';
         const { startX, startY, currentX, currentY } = dragState;

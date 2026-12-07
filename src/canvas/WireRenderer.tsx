@@ -2,9 +2,7 @@
 
 // ============================================
 // PROJECT OMNI: WIRE RENDERER
-// Circuit-style wires: orthogonal runs that never cross a block, parallel
-// runs spread into lanes, hops where two wires must cross, junction dots
-// where wires split or join a trunk. Routing lives in ./routing (pure).
+// Elbow wires from each source block's output to its target's input.
 // ============================================
 
 import { useMemo, useState, useCallback } from 'react';
@@ -12,7 +10,7 @@ import { useWireStore } from '@/core/stores/wireStore';
 import { useBlockStore } from '@/core/stores';
 import { useUIStore } from '@/core/stores/uiStore';
 import { DataWire, WireType } from '@/core/schemas/wire.schema';
-import { WireRouter, polylineToPath, midpoint, type RouteBlock, type RouteWire } from './routing';
+import { elbow, polylineToPath, midpoint } from './wirePath';
 
 interface WireRendererProps {
     activeDragId?: string | null;
@@ -32,7 +30,7 @@ const WIRE_COLORS: Record<WireType, string> = {
 
 const STROKE = 1.75;
 const STROKE_EMPHASIS = 2.5;
-/** Dark casing under each wire so a hop reads as a jump, not a tangle. */
+/** Dark casing under each wire so crossings stay readable. */
 const CASING = 5;
 
 function wireColor(wire: DataWire): string {
@@ -51,10 +49,6 @@ export function WireRenderer({ activeDragId, dragDelta, shellId }: WireRendererP
     const selectedBlockId = useUIStore(state => state.selectedBlockId);
 
     const [hoveredWireId, setHoveredWireId] = useState<string | null>(null);
-    // One router per renderer: it remembers settled paths so a drag frame
-    // only re-routes the wires the moving block touches or runs into.
-    const [router] = useState(() => new WireRouter());
-
     const currentShell = shellId || activeShellId;
 
     // Filter wires by shell
@@ -62,54 +56,30 @@ export function WireRenderer({ activeDragId, dragDelta, shellId }: WireRendererP
         return currentShell ? getWiresByShell(currentShell) : wires;
     }, [wires, currentShell, getWiresByShell]);
 
-    // Routing depends on geometry only. Block data and status change all the
-    // time (fetches, a persona streaming tokens); keying on a geometry string
-    // keeps those updates from re-routing every wire.
-    const geometryKey = JSON.stringify(blocks
-        .filter(b => !currentShell || b.shellId === currentShell)
-        .map(b => [b.instance_id, b.position.x, b.position.y, b.dimensions.width, b.dimensions.height]));
-    const wiringKey = JSON.stringify(shellWires.map(w => [w.id, w.sourceBlockId, w.targetBlockId]));
-
-    // Every block on this shell is an obstacle; the dragged one where it is now.
-    const routeBlocks = useMemo<RouteBlock[]>(() => {
-        const rows = JSON.parse(geometryKey) as Array<[string, number, number, number, number]>;
-        return rows.map(([id, x, y, width, height]) => {
-            const delta = activeDragId === id && dragDelta ? dragDelta : { x: 0, y: 0 };
-            return { id, x: x + delta.x, y: y + delta.y, width, height };
-        });
-    }, [geometryKey, activeDragId, dragDelta]);
-
-    const routeInput = useMemo<RouteWire[]>(() => {
-        const rows = JSON.parse(wiringKey) as Array<[string, string, string]>;
-        return rows.map(([id, source, target]) => ({ id, source, target }));
-    }, [wiringKey]);
-
-    const routing = useMemo(() => {
-        return activeDragId
-            ? router.routeLive(routeBlocks, routeInput, activeDragId)
-            : router.route(routeBlocks, routeInput);
-    }, [router, routeBlocks, routeInput, activeDragId]);
-
     const wirePaths = useMemo(() => {
-        const byId = new Map(shellWires.map(w => [w.id, w]));
-        const names = new Map(blocks.map(b => [b.instance_id, b.schema.display_name]));
-        return routing.wires.flatMap(routed => {
-            const wire = byId.get(routed.id);
-            if (!wire || routed.points.length < 2) return [];
-            const start = routed.points[0];
-            const end = routed.points[routed.points.length - 1];
+        const byId = new Map(blocks.map(b => [b.instance_id, b]));
+        const boxOf = (id: string) => {
+            const b = byId.get(id);
+            if (!b) return undefined;
+            const delta = activeDragId === id && dragDelta ? dragDelta : { x: 0, y: 0 };
+            return { x: b.position.x + delta.x, y: b.position.y + delta.y, ...b.dimensions };
+        };
+        return shellWires.flatMap(wire => {
+            const source = boxOf(wire.sourceBlockId);
+            const target = boxOf(wire.targetBlockId);
+            if (!source || !target) return [];
+            const points = elbow(source, target);
             return [{
                 wire,
-                path: polylineToPath(routed.points, routed.hops),
-                hasHops: routed.hops.length > 0,
-                start,
-                end,
-                mid: midpoint(routed.points),
-                sourceName: names.get(wire.sourceBlockId) ?? '',
-                targetName: names.get(wire.targetBlockId) ?? ''
+                path: polylineToPath(points),
+                start: points[0],
+                end: points[points.length - 1],
+                mid: midpoint(points),
+                sourceName: byId.get(wire.sourceBlockId)?.schema.display_name ?? '',
+                targetName: byId.get(wire.targetBlockId)?.schema.display_name ?? ''
             }];
         });
-    }, [routing, shellWires, blocks]);
+    }, [shellWires, blocks, activeDragId, dragDelta]);
 
     const handleRemoveWire = useCallback((wireId: string) => {
         if (confirm('Remove this wire?')) {
@@ -131,15 +101,12 @@ export function WireRenderer({ activeDragId, dragDelta, shellId }: WireRendererP
     const hasFocus = !!focusIds && focusIds.size > 0;
     const colorById = new Map(wirePaths.map(p => [p.wire.id, wireColor(p.wire)]));
 
-    // Paint order: wires that hop over others go on top so the hop reads; the
-    // selected block's wires above those. (Hover does not reorder: moving the
-    // node under the pointer would flicker; the hovered wire gets an overlay.)
+    // Paint order: the selected block's wires on top. (Hover does not
+    // reorder: moving the node under the pointer would flicker; the hovered
+    // wire gets an overlay.)
     const selectedIds = !hoveredWireId ? focusIds : null;
-    const ordered = [...wirePaths].sort((a, b) => {
-        const fa = selectedIds?.has(a.wire.id) ? 1 : 0;
-        const fb = selectedIds?.has(b.wire.id) ? 1 : 0;
-        return fa - fb || Number(a.hasHops) - Number(b.hasHops);
-    });
+    const ordered = [...wirePaths].sort((a, b) =>
+        Number(!!selectedIds?.has(a.wire.id)) - Number(!!selectedIds?.has(b.wire.id)));
     const hovered = hoveredWireId ? wirePaths.find(p => p.wire.id === hoveredWireId) : undefined;
 
     return (
@@ -215,24 +182,6 @@ export function WireRenderer({ activeDragId, dragDelta, shellId }: WireRendererP
                             onClick={() => handleRemoveWire(wire.id)}
                         />
                     </g>
-                );
-            })}
-
-            {/* Junction dots: where wires split from one output or join one input's trunk */}
-            {routing.junctions.map(j => {
-                const dimmed = hasFocus && !j.wires.some(id => focusIds?.has(id));
-                return (
-                    <circle
-                        key={`${j.x},${j.y}`}
-                        data-testid="wire-junction"
-                        cx={j.x}
-                        cy={j.y}
-                        r={3}
-                        fill={colorById.get(j.wires[0]) ?? 'var(--citadel-primary)'}
-                        stroke="var(--citadel-void)"
-                        strokeWidth={1.5}
-                        style={{ opacity: dimmed ? 0.28 : 1, transition: 'opacity 0.15s ease' }}
-                    />
                 );
             })}
 
