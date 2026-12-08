@@ -1,11 +1,11 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { TrendingUp, TrendingDown, RefreshCw } from 'lucide-react';
+import { TrendingUp, TrendingDown } from 'lucide-react';
 import { PolymarketMarket } from '@/core/schemas/block.schema';
 import { formatProbability, formatCurrency, formatRelativeTime } from '@/lib/utils';
-import { BlockBodyState, StatusDot } from './BlockSetupCard';
-import { itemsOf } from '@/blocks/truth/useFeedBlock';
+import { FeedFrame } from './BlockSetupCard';
+import { hasEntries, itemsOf, useFeedBlock } from '@/blocks/truth/useFeedBlock';
 import type { OmniData } from '@/core/gateway';
 
 export function toMarkets(data: OmniData | null): PolymarketMarket[] {
@@ -28,54 +28,18 @@ export function toMarkets(data: OmniData | null): PolymarketMarket[] {
     });
 }
 
-interface PolymarketViewProps {
-    markets: PolymarketMarket[];
-    status: string;
-    lastUpdated: number | null;
-    onRefresh?: () => void;
-    error?: string | null;
-}
+const REFRESH_MS = [5_000, 60_000] as const;
 
-export function PolymarketView({
-    markets,
-    status,
-    lastUpdated,
-    onRefresh,
-    error
-}: PolymarketViewProps) {
+export function PolymarketBlock({ instanceId }: { instanceId: string }) {
+    const feed = useFeedBlock(instanceId, { apiId: 'polymarket', refreshMs: REFRESH_MS, toData: toMarkets, hasData: hasEntries });
+    const markets = feed.value;
+    const label = feed.status === 'connected' && feed.lastUpdated ? formatRelativeTime(feed.lastUpdated) : feed.status;
     return (
-        <div className="h-full flex flex-col">
-            {/* Header Controls */}
-            <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--citadel-border)]">
-                <div className="flex items-center gap-2">
-                    <StatusDot status={status} />
-                    <span className="text-xs text-[var(--text-muted)]">
-                        {status === 'connected' && lastUpdated
-                            ? formatRelativeTime(lastUpdated)
-                            : status}
-                    </span>
-                </div>
-                <div className="flex items-center gap-1">
-                    <button onClick={onRefresh} className="btn-ghost p-1.5 rounded-md">
-                        <RefreshCw className="w-3.5 h-3.5" />
-                    </button>
-                </div>
-            </div>
-
-            {/* Markets List */}
-            <div className="flex-1 overflow-y-auto p-3 space-y-3">
-                <BlockBodyState
-                    error={error}
-                    isLoading={status === 'connecting'}
-                    isEmpty={markets.length === 0}
-                    loadingLabel="Loading markets..."
-                >
-                    {markets.map((market) => (
-                        <MarketCard key={market.id} market={market} />
-                    ))}
-                </BlockBodyState>
-            </div>
-        </div>
+        <FeedFrame feed={feed} label={label} isEmpty={markets.length === 0} loadingLabel="Loading markets..." bodyClassName="p-3 space-y-3">
+            {markets.map((market) => (
+                <MarketCard key={market.id} market={market} />
+            ))}
+        </FeedFrame>
     );
 }
 

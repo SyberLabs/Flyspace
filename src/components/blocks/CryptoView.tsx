@@ -1,9 +1,9 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { TrendingUp, TrendingDown, RefreshCw, ExternalLink } from 'lucide-react';
-import { BlockBodyState, StatusDot } from './BlockSetupCard';
-import { itemsOf } from '@/blocks/truth/useFeedBlock';
+import { TrendingUp, TrendingDown, ExternalLink } from 'lucide-react';
+import { FeedFrame } from './BlockSetupCard';
+import { hasEntries, itemsOf, useFeedBlock } from '@/blocks/truth/useFeedBlock';
 import type { OmniData } from '@/core/gateway';
 
 export interface CryptoAsset {
@@ -44,43 +44,17 @@ export function toCryptoAssets(data: OmniData | null): CryptoAsset[] {
     }));
 }
 
-interface CryptoViewProps {
-    assets: CryptoAsset[];
-    status: string;
-    onRefresh?: () => void;
-    error?: string | null;
-}
+const REFRESH_MS = [10_000, 60_000] as const;
 
-export function CryptoView({ assets, status, onRefresh, error }: CryptoViewProps) {
+export function CryptoBlock({ instanceId }: { instanceId: string }) {
+    const feed = useFeedBlock(instanceId, { apiId: 'coingecko', refreshMs: REFRESH_MS, toData: toCryptoAssets, hasData: hasEntries });
+    const assets = feed.value;
     return (
-        <div className="h-full flex flex-col">
-            {/* Header Controls */}
-            <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--citadel-border)]">
-                <div className="flex items-center gap-2">
-                    <StatusDot status={status} />
-                    <span className="text-xs text-[var(--text-muted)]">
-                        {assets.length} coins
-                    </span>
-                </div>
-                <button onClick={onRefresh} className="btn-ghost p-1.5 rounded-md">
-                    <RefreshCw className="w-3.5 h-3.5" />
-                </button>
-            </div>
-
-            {/* Assets List */}
-            <div className="flex-1 overflow-y-auto">
-                <BlockBodyState
-                    error={error}
-                    isLoading={status === 'connecting'}
-                    isEmpty={assets.length === 0}
-                    loadingLabel="Loading crypto data..."
-                >
-                    {assets.map((asset, index) => (
-                        <CryptoAssetCard key={asset.id} asset={asset} index={index} />
-                    ))}
-                </BlockBodyState>
-            </div>
-        </div>
+        <FeedFrame feed={feed} label={`${assets.length} coins`} isEmpty={assets.length === 0} loadingLabel="Loading crypto data...">
+            {assets.map((asset, index) => (
+                <CryptoAssetCard key={asset.id} asset={asset} index={index} />
+            ))}
+        </FeedFrame>
     );
 }
 
