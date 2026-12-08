@@ -1,9 +1,5 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: COMMAND PALETTE (CMD+K)
-// ============================================
-
 import { useEffect, useCallback, useMemo } from 'react';
 import { Command } from 'cmdk';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -190,10 +186,6 @@ export function CommandPalette() {
         </AnimatePresence>
     );
 }
-
-// ============================================
-// COMMAND ITEM COMPONENT
-// ============================================
 
 interface CommandItemProps {
     icon: React.ReactNode;

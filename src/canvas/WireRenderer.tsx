@@ -1,9 +1,6 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: WIRE RENDERER
 // Elbow wires from each source block's output to its target's input.
-// ============================================
 
 import { useMemo, useState, useCallback } from 'react';
 import { useWireStore } from '@/core/stores/wireStore';

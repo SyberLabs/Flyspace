@@ -1,14 +1,9 @@
-// ============================================
-// PROJECT OMNI: UI STORE
 // Ephemeral view state — deliberately not persisted. Drag state and a
 // highlight channel should not survive a reload.
-// ============================================
 
 import { create } from 'zustand';
 
-// ============================================
 // UI STORE (for command palette, modals, etc.)
-// ============================================
 
 interface UIState {
     /** Command palette open state */

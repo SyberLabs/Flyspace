@@ -1,14 +1,10 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: HACKER NEWS BLOCK VIEW
-// ============================================
-
 import { motion } from 'framer-motion';
-import { Zap, MessageCircle, ArrowUp, RefreshCw, User } from 'lucide-react';
+import { Zap, MessageCircle, ArrowUp, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { BlockBodyState, StatusDot } from './BlockSetupCard';
-import { itemsOf } from '@/blocks/truth/useFeedBlock';
+import { FeedFrame } from './BlockSetupCard';
+import { hasEntries, itemsOf, useFeedBlock } from '@/blocks/truth/useFeedBlock';
 import type { OmniData } from '@/core/gateway';
 
 export interface HNStory {
@@ -43,44 +39,17 @@ export function toHNStories(data: OmniData | null): HNStory[] {
     }));
 }
 
-interface HNViewProps {
-    stories: HNStory[];
-    status: string;
-    onRefresh?: () => void;
-    error?: string | null;
-}
+const REFRESH_MS = [30_000, 300_000] as const;
 
-export function HNView({ stories, status, onRefresh, error }: HNViewProps) {
+export function HNBlock({ instanceId }: { instanceId: string }) {
+    const feed = useFeedBlock(instanceId, { apiId: 'hackernews', refreshMs: REFRESH_MS, toData: toHNStories, hasData: hasEntries });
+    const stories = feed.value;
     return (
-        <div className="h-full flex flex-col">
-            {/* Header Controls */}
-            <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--citadel-border)]">
-                <div className="flex items-center gap-2">
-                    <StatusDot status={status} />
-                    <Zap className="w-3.5 h-3.5 text-[#ff6600]" />
-                    <span className="text-xs text-[var(--text-muted)]">
-                        {stories.length} stories
-                    </span>
-                </div>
-                <button onClick={onRefresh} className="btn-ghost p-1.5 rounded-md">
-                    <RefreshCw className="w-3.5 h-3.5" />
-                </button>
-            </div>
-
-            {/* Stories List */}
-            <div className="flex-1 overflow-y-auto">
-                <BlockBodyState
-                    error={error}
-                    isLoading={status === 'connecting'}
-                    isEmpty={stories.length === 0}
-                    loadingLabel="Loading Hacker News..."
-                >
-                    {stories.map((story, index) => (
-                        <HNStoryCard key={story.id} story={story} index={index} />
-                    ))}
-                </BlockBodyState>
-            </div>
-        </div>
+        <FeedFrame feed={feed} icon={<Zap className="w-3.5 h-3.5 text-[#ff6600]" />} label={`${stories.length} stories`} isEmpty={stories.length === 0} loadingLabel="Loading Hacker News...">
+            {stories.map((story, index) => (
+                <HNStoryCard key={story.id} story={story} index={index} />
+            ))}
+        </FeedFrame>
     );
 }
 

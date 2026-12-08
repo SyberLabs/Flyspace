@@ -1,9 +1,6 @@
-// ============================================
-// PROJECT OMNI: SHELL STORE
 // A shell is a serialized canvas: blocks + wires + metadata. Every operation
 // here has to move both stores together — saving one without the other is the
 // one bug this area has actually shipped.
-// ============================================
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
@@ -41,10 +38,6 @@ export const SHELL_BLOCK_SHAPE = {
     position: { x: 'number', y: 'number' },
     dimensions: { width: 'number', height: 'number' }
 } as const satisfies Shape<ShellBlockState>;
-
-// ============================================
-// SHELL STORE
-// ============================================
 
 /**
  * Convert legacy dual-wire-system BlockConnection[] (old persisted shells)

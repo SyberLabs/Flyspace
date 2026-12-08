@@ -1,160 +1,113 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: WORLD BANK INDICATOR VIEW
-// ============================================
-
-import { RefreshCw, TrendingUp, TrendingDown, Circle } from 'lucide-react';
+import { useState } from 'react';
+import { TrendingUp, TrendingDown, Circle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { OmniData, OmniItem, OmniMetrics } from '@/core/gateway';
+import { FeedFrame, FilterBar, type FilterField } from './BlockSetupCard';
+import { storedParams, textParam, useFeedBlock } from '@/blocks/truth/useFeedBlock';
+import { useBlockStore } from '@/core/stores';
 
 interface WorldBankData { items: OmniItem[]; metrics: OmniMetrics | null }
-export const toWorldBank = (data: OmniData | null): WorldBankData => ({ items: data?.items ?? [], metrics: data?.metrics ?? null });
-export const hasWorldBank = (value: WorldBankData) => (value.items?.length ?? 0) > 0 || Boolean(value.metrics);
-import { BlockBodyState, StatusDot } from './BlockSetupCard';
+const toWorldBank = (data: OmniData | null): WorldBankData => ({ items: data?.items ?? [], metrics: data?.metrics ?? null });
+const hasWorldBank = (value: WorldBankData) => (value.items?.length ?? 0) > 0 || Boolean(value.metrics);
 
-interface WorldBankViewProps {
-    items: OmniItem[];
-    metrics: OmniMetrics | null;
-    status: string;
-    lastUpdated: number | null;
-    indicatorInput: string;
-    countryInput: string;
-    startYearInput: string;
-    endYearInput: string;
-    onIndicatorInputChange: (value: string) => void;
-    onCountryInputChange: (value: string) => void;
-    onStartYearInputChange: (value: string) => void;
-    onEndYearInputChange: (value: string) => void;
-    onApplyIndicator: () => void;
-    onRefresh?: () => void;
-    error?: string | null;
+type WorldBankDraft = Record<'indicator' | 'country' | 'startYear' | 'endYear', string>;
+type WorldBankParams = { indicator: string; country: string; per_page: number; startYear?: string; endYear?: string };
+
+const FIELDS: readonly FilterField<keyof WorldBankDraft>[] = [
+    { key: 'indicator', placeholder: 'Indicator (e.g., NY.GDP.MKTP.CD)', width: 'flex-1 min-w-[160px]' },
+    { key: 'country', placeholder: 'Country (USA or all)', width: 'w-[110px]' },
+    { key: 'startYear', placeholder: 'Start year', width: 'w-[90px]' },
+    { key: 'endYear', placeholder: 'End year', width: 'w-[90px]' }
+];
+const GDP = 'NY.GDP.MKTP.CD';
+
+const year = (value: string) => (/^\d{4}$/.test(value.trim()) ? value.trim() : '');
+
+function worldBankParams(draft: WorldBankDraft): WorldBankParams {
+    const country = draft.country.trim();
+    const params: WorldBankParams = {
+        indicator: draft.indicator.trim() || GDP,
+        country: country.toLowerCase() === 'all' ? 'all' : country.toUpperCase() || 'USA',
+        per_page: 60
+    };
+    if (year(draft.startYear)) params.startYear = year(draft.startYear);
+    if (year(draft.endYear)) params.endYear = year(draft.endYear);
+    return params;
 }
 
-export function WorldBankView({
-    items,
-    metrics,
-    status,
-    lastUpdated,
-    indicatorInput,
-    countryInput,
-    startYearInput,
-    endYearInput,
-    onIndicatorInputChange,
-    onCountryInputChange,
-    onStartYearInputChange,
-    onEndYearInputChange,
-    onApplyIndicator,
-    onRefresh,
-    error
-}: WorldBankViewProps) {
+const REFRESH_MS = [30_000, 3_600_000] as const;
+
+export function WorldBankBlock({ instanceId }: { instanceId: string }) {
+    const persistParams = useBlockStore(s => s.setParams);
+    const initial = storedParams(instanceId);
+    const [draft, setDraft] = useState<WorldBankDraft>({
+        indicator: textParam(initial, 'indicator', GDP),
+        country: textParam(initial, 'country', 'USA'),
+        startYear: textParam(initial, 'startYear', ''),
+        endYear: textParam(initial, 'endYear', '')
+    });
+    const [params, setParams] = useState<WorldBankParams>({
+        indicator: draft.indicator,
+        country: draft.country,
+        per_page: typeof initial?.per_page === 'number' ? initial.per_page : 60,
+        ...(typeof initial?.startYear === 'string' ? { startYear: initial.startYear } : {}),
+        ...(typeof initial?.endYear === 'string' ? { endYear: initial.endYear } : {})
+    });
+    const feed = useFeedBlock(instanceId, { apiId: 'worldbank', params, refreshMs: REFRESH_MS, toData: toWorldBank, hasData: hasWorldBank });
+    const { items, metrics } = feed.value;
+
+    const apply = () => {
+        const next = worldBankParams(draft);
+        setParams(next);
+        persistParams(instanceId, { ...next, startYear: next.startYear, endYear: next.endYear });
+    };
+
     const latest = metrics?.values?.latest ?? null;
     const change = metrics?.values?.change ?? 0;
     const changePercent = metrics?.values?.changePercent ?? 0;
     const trend = change > 0 ? 'up' : change < 0 ? 'down' : 'neutral';
 
     return (
-        <div className="h-full flex flex-col">
-            <div className="px-3 py-2 border-b border-[var(--citadel-border)]">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <StatusDot status={status} />
-                        <span className="text-xs text-[var(--text-muted)]">
-                            World Bank indicator
-                        </span>
+        <FeedFrame
+            feed={feed}
+            label="World Bank indicator"
+            isEmpty={items.length === 0 && !(metrics && latest !== null)}
+            loadingLabel="Loading observations..."
+            controls={<FilterBar fields={FIELDS} draft={draft} onDraft={(key, value) => setDraft(prev => ({ ...prev, [key]: value }))} onApply={apply} />}
+            bodyClassName="p-4 space-y-4"
+            footer
+        >
+            {metrics && latest !== null && (
+                <div className="p-3 rounded-md bg-[var(--citadel-surface)]/60 border border-[var(--citadel-border)]">
+                    <div className="text-[10px] text-[var(--text-muted)]">Latest</div>
+                    <div className="flex items-baseline gap-2">
+                        <div className="text-lg font-semibold text-[var(--text-primary)]">
+                            {formatValue(latest)}
+                        </div>
+                        <div className={cn(
+                            "text-xs flex items-center gap-1",
+                            trend === 'up' && "text-[var(--truth-green)]",
+                            trend === 'down' && "text-[var(--truth-red)]",
+                            trend === 'neutral' && "text-[var(--text-muted)]"
+                        )}>
+                            {trend === 'up' && <TrendingUp className="w-3 h-3" />}
+                            {trend === 'down' && <TrendingDown className="w-3 h-3" />}
+                            {trend === 'neutral' && <Circle className="w-2 h-2" />}
+                            {formatValue(change)} ({changePercent.toFixed(2)}%)
+                        </div>
                     </div>
-                    <button onClick={onRefresh} className="btn-ghost p-1.5 rounded-md">
-                        <RefreshCw className="w-3.5 h-3.5" />
-                    </button>
-                </div>
-
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <input
-                        type="text"
-                        value={indicatorInput}
-                        onChange={(e) => onIndicatorInputChange(e.target.value)}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                                onApplyIndicator();
-                            }
-                        }}
-                        placeholder="Indicator (e.g., NY.GDP.MKTP.CD)"
-                        className="flex-1 min-w-[160px] px-2.5 py-1.5 bg-[var(--citadel-bg)] border border-[var(--citadel-border)] rounded-md text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--citadel-primary)]"
-                    />
-                    <input
-                        type="text"
-                        value={countryInput}
-                        onChange={(e) => onCountryInputChange(e.target.value)}
-                        placeholder="Country (USA or all)"
-                        className="w-[110px] px-2.5 py-1.5 bg-[var(--citadel-bg)] border border-[var(--citadel-border)] rounded-md text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--citadel-primary)]"
-                    />
-                    <input
-                        type="text"
-                        value={startYearInput}
-                        onChange={(e) => onStartYearInputChange(e.target.value)}
-                        placeholder="Start year"
-                        className="w-[90px] px-2.5 py-1.5 bg-[var(--citadel-bg)] border border-[var(--citadel-border)] rounded-md text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--citadel-primary)]"
-                    />
-                    <input
-                        type="text"
-                        value={endYearInput}
-                        onChange={(e) => onEndYearInputChange(e.target.value)}
-                        placeholder="End year"
-                        className="w-[90px] px-2.5 py-1.5 bg-[var(--citadel-bg)] border border-[var(--citadel-border)] rounded-md text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--citadel-primary)]"
-                    />
-                    <button
-                        onClick={onApplyIndicator}
-                        className="px-2.5 py-1.5 text-xs font-medium text-[var(--citadel-primary)] hover:bg-[var(--citadel-primary)]/10 rounded-md transition-colors"
-                    >
-                        Apply
-                    </button>
-                </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                <BlockBodyState
-                    error={error}
-                    isLoading={status === 'connecting'}
-                    isEmpty={items.length === 0 && !(metrics && latest !== null)}
-                    loadingLabel="Loading observations..."
-                >
-                    {metrics && latest !== null && (
-                        <div className="p-3 rounded-md bg-[var(--citadel-surface)]/60 border border-[var(--citadel-border)]">
-                            <div className="text-[10px] text-[var(--text-muted)]">Latest</div>
-                            <div className="flex items-baseline gap-2">
-                                <div className="text-lg font-semibold text-[var(--text-primary)]">
-                                    {formatValue(latest)}
-                                </div>
-                                <div className={cn(
-                                    "text-xs flex items-center gap-1",
-                                    trend === 'up' && "text-[var(--truth-green)]",
-                                    trend === 'down' && "text-[var(--truth-red)]",
-                                    trend === 'neutral' && "text-[var(--text-muted)]"
-                                )}>
-                                    {trend === 'up' && <TrendingUp className="w-3 h-3" />}
-                                    {trend === 'down' && <TrendingDown className="w-3 h-3" />}
-                                    {trend === 'neutral' && <Circle className="w-2 h-2" />}
-                                    {formatValue(change)} ({changePercent.toFixed(2)}%)
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                    {items.length > 0 && (
-                        <div className="space-y-2">
-                            {items.map(item => (
-                                <SeriesRow key={item.id} item={item} />
-                            ))}
-                        </div>
-                    )}
-                </BlockBodyState>
-            </div>
-
-            {lastUpdated && (
-                <div className="px-3 py-2 text-[10px] text-[var(--text-muted)] border-t border-[var(--citadel-border)]">
-                    Updated {new Date(lastUpdated).toLocaleString()}
                 </div>
             )}
-        </div>
+            {items.length > 0 && (
+                <div className="space-y-2">
+                    {items.map(item => (
+                        <SeriesRow key={item.id} item={item} />
+                    ))}
+                </div>
+            )}
+        </FeedFrame>
     );
 }
 

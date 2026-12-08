@@ -1,9 +1,6 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: SHELL MANAGEMENT PANEL
 // Save, load, and manage shell configurations
-// ============================================
 
 import { useState, useEffect, useId, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -364,10 +361,6 @@ export function ShellPanel({ isOpen, onClose }: ShellPanelProps) {
     );
 }
 
-// ============================================
-// SHELL SECTION COMPONENT
-// ============================================
-
 interface ShellSectionProps {
     title: string;
     shells: ShellConfig[];
@@ -557,10 +550,6 @@ function ShellSection({
         </div>
     );
 }
-
-// ============================================
-// SHELL DIALOG COMPONENT
-// ============================================
 
 interface ShellDialogProps {
     title: string;

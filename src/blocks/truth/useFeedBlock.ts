@@ -74,3 +74,13 @@ export const toItems = (data: OmniData | null) => ({ items: itemsOf(data) });
 export const hasItems = (value: { items?: unknown[] }) => (value.items?.length ?? 0) > 0;
 export const hasEntries = (value: unknown[]) => Array.isArray(value) && value.length > 0;
 export { itemsOf };
+
+export function storedParams(instanceId: string): Record<string, unknown> | undefined {
+    return useBlockStore.getState().getBlock(instanceId)?.params;
+}
+
+/** A stored string param, or the fallback when it is missing or not a string. */
+export function textParam(params: Record<string, unknown> | undefined, key: string, fallback: string): string {
+    const value = params?.[key];
+    return typeof value === 'string' ? value : fallback;
+}

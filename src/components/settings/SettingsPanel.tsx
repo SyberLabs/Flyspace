@@ -1,9 +1,5 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: SETTINGS PANEL
-// ============================================
-
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {

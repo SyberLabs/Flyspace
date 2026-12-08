@@ -1,6 +1,5 @@
 'use client';
 
-// ============================================
 // SYBERLABS ATLAS v2: AMBIENT ATMOSPHERE
 // The live Clifford-attractor plate at ambient strength, for the empty
 // canvas only (one plate per view; working screens stay calm ink).
@@ -9,7 +8,6 @@
 // - No WebGL2, or only a software rasteriser: no engine; the CSS nebula shows.
 // - A fresh <canvas> per mount, because destroy() loses the GL context and a
 //   lost context cannot be reused (matters under React StrictMode).
-// ============================================
 
 import { useEffect, useRef } from 'react';
 

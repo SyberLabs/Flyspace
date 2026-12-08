@@ -1,7 +1,6 @@
 ﻿// ============================================
 // PROJECT OMNI: GENERIC REST LIST ADAPTER
 // Config-driven connector for JSON list APIs
-// ============================================
 
 import {
     ApiProvider,

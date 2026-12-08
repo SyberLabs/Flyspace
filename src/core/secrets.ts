@@ -1,11 +1,8 @@
-// ============================================
-// PROJECT OMNI: SECRET ENV VARS
 //
 // Environment variables whose VALUES must never reach a browser.
 // scripts/scan-client-bundle.ts builds with canary values for each of these and
 // fails CI if any of them reaches dist/client. Nothing in the preview reads
 // them, and the list stays broad so a key that returns is covered from day one.
-// ============================================
 
 export const SECRET_ENV_VARS = [
     // LLM providers

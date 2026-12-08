@@ -1,4 +1,3 @@
-// ============================================
 // PROJECT OMNI: THE ONE ID SOURCE
 //
 // Every id OmniOS mints (blocks, wires, shells, memory entries, chat messages,
@@ -8,7 +7,6 @@
 // Call sites keep their own prefix (`wire_`, `msg-`, ...) in front of the
 // value. Ids are compared only by equality; nothing parses a timestamp or a
 // prefix out of one, so new ids coexist with ids already persisted.
-// ============================================
 
 /**
  * A version-4 UUID from the platform CSPRNG.

@@ -1,7 +1,5 @@
-// ============================================
 // OPEN-METEO — current conditions + daily forecast
 // Public API, fetched via /api/public so the canvas hop is CORS-proof.
-// ============================================
 
 import {
     ApiTypeDefinition,

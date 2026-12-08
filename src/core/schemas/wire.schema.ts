@@ -1,7 +1,4 @@
-// ============================================
-// PROJECT OMNI: WIRE SCHEMA
 // Data connections between blocks
-// ============================================
 
 import { PersonaType } from './shell.schema';
 

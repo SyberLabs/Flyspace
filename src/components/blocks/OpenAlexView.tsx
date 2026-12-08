@@ -1,123 +1,65 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: OPENALEX WORKS VIEW
-// ============================================
-
 import { motion } from 'framer-motion';
-import { BookOpen, ExternalLink, RefreshCw, Clock } from 'lucide-react';
+import { useState } from 'react';
+import { BookOpen, ExternalLink, Clock } from 'lucide-react';
 import { formatRelativeTime } from '@/lib/utils';
 import type { OmniItem } from '@/core/gateway';
-import { BlockBodyState, StatusDot } from './BlockSetupCard';
+import { FeedFrame, FilterBar, type FilterField } from './BlockSetupCard';
+import { hasItems, storedParams, textParam, toItems, useFeedBlock } from '@/blocks/truth/useFeedBlock';
+import { useBlockStore } from '@/core/stores';
 
-interface OpenAlexViewProps {
-    items: OmniItem[];
-    status: string;
-    lastUpdated: number | null;
-    searchInput: string;
-    topicInput: string;
-    yearInput: string;
-    onSearchInputChange: (value: string) => void;
-    onTopicInputChange: (value: string) => void;
-    onYearInputChange: (value: string) => void;
-    onApplyFilters: () => void;
-    onRefresh?: () => void;
-    error?: string | null;
+type OpenAlexDraft = Record<'search' | 'topic' | 'year', string>;
+
+const FIELDS: readonly FilterField<keyof OpenAlexDraft>[] = [
+    { key: 'search', placeholder: 'Search (keywords)', width: 'flex-1 min-w-[120px]' },
+    { key: 'topic', placeholder: 'Topic (Txxxx or keyword)', width: 'flex-1 min-w-[120px]' },
+    { key: 'year', placeholder: 'Year (YYYY)', width: 'w-[90px]' }
+];
+
+/** Turn the filter boxes into OpenAlex params: a T/C id becomes a filter, any other topic joins the search. */
+function openAlexParams(draft: OpenAlexDraft) {
+    const filters: string[] = [];
+    let search = draft.search.trim();
+    const topic = draft.topic.trim();
+    const year = draft.year.trim();
+    if (/^\d{4}$/.test(year)) filters.push(`publication_year:${year}`);
+    const id = topic.match(/([CT]\d+)/i)?.[1]?.toUpperCase();
+    if (id) filters.push(`${id.startsWith('T') ? 'primary_topic.id' : 'concepts.id'}:${id}`);
+    else if (topic) search = search ? `${search} ${topic}` : topic;
+    const filter = filters.length ? filters.join(',') : undefined;
+    return { search: search || undefined, filter, topic: topic || undefined, year: year || undefined };
 }
 
-export function OpenAlexView({
-    items,
-    status,
-    lastUpdated,
-    searchInput,
-    topicInput,
-    yearInput,
-    onSearchInputChange,
-    onTopicInputChange,
-    onYearInputChange,
-    onApplyFilters,
-    onRefresh,
-    error
-}: OpenAlexViewProps) {
+const REFRESH_MS = [30_000, 600_000] as const;
+
+export function OpenAlexBlock({ instanceId }: { instanceId: string }) {
+    const persistParams = useBlockStore(s => s.setParams);
+    const initial = storedParams(instanceId);
+    const [draft, setDraft] = useState<OpenAlexDraft>({ search: textParam(initial, 'search', ''), topic: textParam(initial, 'topic', ''), year: textParam(initial, 'year', '') });
+    const [params, setParams] = useState<Record<string, unknown>>(initial ?? {});
+    const feed = useFeedBlock(instanceId, { apiId: 'openalex', params, refreshMs: REFRESH_MS, toData: toItems, hasData: hasItems });
+    const items = feed.value.items;
+
+    const apply = () => {
+        const next = openAlexParams(draft);
+        setParams({ ...(next.search ? { search: next.search } : {}), ...(next.filter ? { filter: next.filter } : {}) });
+        persistParams(instanceId, next);
+    };
+
     return (
-        <div className="h-full flex flex-col">
-            <div className="px-3 py-2 border-b border-[var(--citadel-border)]">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <StatusDot status={status} />
-                        <span className="text-xs text-[var(--text-muted)]">
-                            {items.length} works
-                        </span>
-                    </div>
-                    <button onClick={onRefresh} className="btn-ghost p-1.5 rounded-md">
-                        <RefreshCw className="w-3.5 h-3.5" />
-                    </button>
-                </div>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <input
-                        type="text"
-                        value={searchInput}
-                        onChange={(e) => onSearchInputChange(e.target.value)}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                                onApplyFilters();
-                            }
-                        }}
-                        placeholder="Search (keywords)"
-                        className="flex-1 min-w-[120px] px-2.5 py-1.5 bg-[var(--citadel-bg)] border border-[var(--citadel-border)] rounded-md text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--citadel-primary)]"
-                    />
-                    <input
-                        type="text"
-                        value={topicInput}
-                        onChange={(e) => onTopicInputChange(e.target.value)}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                                onApplyFilters();
-                            }
-                        }}
-                        placeholder="Topic (Txxxx or keyword)"
-                        className="flex-1 min-w-[120px] px-2.5 py-1.5 bg-[var(--citadel-bg)] border border-[var(--citadel-border)] rounded-md text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--citadel-primary)]"
-                    />
-                    <input
-                        type="text"
-                        value={yearInput}
-                        onChange={(e) => onYearInputChange(e.target.value)}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                                onApplyFilters();
-                            }
-                        }}
-                        placeholder="Year (YYYY)"
-                        className="w-[90px] px-2.5 py-1.5 bg-[var(--citadel-bg)] border border-[var(--citadel-border)] rounded-md text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--citadel-primary)]"
-                    />
-                    <button
-                        onClick={onApplyFilters}
-                        className="px-2.5 py-1.5 text-xs font-medium text-[var(--citadel-primary)] hover:bg-[var(--citadel-primary)]/10 rounded-md transition-colors"
-                    >
-                        Apply
-                    </button>
-                </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto">
-                <BlockBodyState
-                    error={error}
-                    isLoading={status === 'connecting'}
-                    isEmpty={items.length === 0}
-                    loadingLabel="Loading works..."
-                >
-                    {items.map((item, index) => (
-                        <WorkCard key={item.id} item={item} index={index} />
-                    ))}
-                </BlockBodyState>
-            </div>
-
-            {lastUpdated && (
-                <div className="px-3 py-2 text-[10px] text-[var(--text-muted)] border-t border-[var(--citadel-border)]">
-                    Updated {new Date(lastUpdated).toLocaleString()}
-                </div>
-            )}
-        </div>
+        <FeedFrame
+            feed={feed}
+            label={`${items.length} works`}
+            isEmpty={items.length === 0}
+            loadingLabel="Loading works..."
+            controls={<FilterBar fields={FIELDS} draft={draft} onDraft={(key, value) => setDraft(prev => ({ ...prev, [key]: value }))} onApply={apply} />}
+            footer
+        >
+            {items.map((item, index) => (
+                <WorkCard key={item.id} item={item} index={index} />
+            ))}
+        </FeedFrame>
     );
 }
 

@@ -1,8 +1,5 @@
-// ============================================
-// PROJECT OMNI: SETTINGS STORE
 // User preferences. Stays on localStorage: small, synchronous, and holds
 // nothing sensitive — provider keys are server-side.
-// ============================================
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';

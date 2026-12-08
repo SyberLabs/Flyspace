@@ -1,7 +1,3 @@
-// ============================================
-// PROJECT OMNI: OMNI-SCHEMA TYPE DEFINITIONS
-// ============================================
-
 /**
  * Block categories aligned with the "Senses"
  */

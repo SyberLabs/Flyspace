@@ -1,8 +1,5 @@
-// ============================================
-// PROJECT OMNI: COINGECKO NORMALIZER
 // Converts CoinGecko API responses to OmniData
 // Public API - no auth required
-// ============================================
 
 import {
     ApiTypeDefinition,

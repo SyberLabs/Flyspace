@@ -1,4 +1,3 @@
-// ============================================
 // PROJECT OMNI: OMNIVAULT — EXPORT / IMPORT (apex A2)
 // One-click "your data" portability. The export gathers BOTH storage
 // engines — vault (IndexedDB) keys AND legacy `omni-*` localStorage keys —
@@ -9,7 +8,6 @@
 // capability blob loses every write/destructive approval it carried
 // (`prepareVaultImport`), so an import can never install a pre-approved
 // side effect. The rest of the file is written as it came.
-// ============================================
 
 import { listVaultKeys, getVaultValue, vaultStorage } from './vaultStorage';
 import {

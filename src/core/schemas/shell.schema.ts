@@ -1,7 +1,3 @@
-// ============================================
-// PROJECT OMNI: SHELL CONFIGURATION SCHEMA
-// ============================================
-
 import { BlockConnection } from './block.schema';
 import { DataWire } from './wire.schema';
 

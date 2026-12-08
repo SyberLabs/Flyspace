@@ -49,7 +49,6 @@
     "src/components/voice/VoiceControl.tsx",
     "src/core/account/account.ts",
     "src/core/hooks/useShellNavigation.ts",
-    "src/core/registry/ViewRegistry.tsx",
     "src/lib/utils.ts"
   ],
   "@typescript-eslint/no-non-null-assertion": [
@@ -175,7 +174,6 @@
     "src/components/blocks/OmniFeedView.tsx",
     "src/components/blocks/OpenAlexView.tsx",
     "src/components/blocks/PolymarketView.tsx",
-    "src/components/blocks/WorldBankView.tsx",
     "src/components/mind/ContextCaptureModal.tsx",
     "src/components/mind/MindDock.tsx",
     "src/components/mind/MindPanel.tsx",
@@ -221,7 +219,6 @@
     "src/core/interaction/speechObservation.ts",
     "src/core/interaction/speechReply.ts",
     "src/core/registry/BlockRegistry.ts",
-    "src/core/registry/ViewRegistry.tsx",
     "src/core/schemas/api.schema.test.ts",
     "src/core/services/mind.engine.ts",
     "src/core/services/port.service.ts",
@@ -299,7 +296,6 @@
     "src/core/interaction/speech.ts",
     "src/core/interaction/speechObservation.ts",
     "src/core/interaction/speechReply.ts",
-    "src/core/registry/ViewRegistry.tsx",
     "src/core/services/server/public.providers.ts",
     "src/core/stores/mindStore.ts",
     "src/core/stores/placement.ts"
@@ -349,7 +345,6 @@
     "src/components/blocks/HNView.tsx",
     "src/components/blocks/MemoryBlock.tsx",
     "src/components/blocks/OmniFeedView.tsx",
-    "src/components/blocks/OpenAlexView.tsx",
     "src/components/blocks/PolymarketView.tsx",
     "src/components/blocks/WorldBankView.tsx",
     "src/components/mind/ContextCaptureModal.tsx",
@@ -371,7 +366,6 @@
     "src/core/interaction/pushToTalk.ts",
     "src/core/interaction/session.ts",
     "src/core/interaction/speech.ts",
-    "src/core/registry/ViewRegistry.tsx",
     "src/core/stores/blockStore.ts",
     "src/core/stores/mindStore.ts",
     "src/core/stores/shellStore.ts",
@@ -425,7 +419,6 @@
     "src/core/gateway/adapters/restList.ts",
     "src/core/gateway/normalizers/coingecko.ts",
     "src/core/gateway/normalizers/frankfurter.ts",
-    "src/core/registry/ViewRegistry.tsx",
     "src/core/stores/blockStore.ts",
     "src/core/stores/shellStore.ts"
   ]

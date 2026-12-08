@@ -1,6 +1,5 @@
 'use client';
 
-// ============================================
 // PROJECT OMNI: MEMORY BLOCK
 //
 // A Mind pool as an object on the canvas. This replaces the per-persona
@@ -11,7 +10,6 @@
 // It behaves like any other source: it holds its entries in block.data, so
 // the wire system carries it with no special-casing, and cutting the wire
 // actually removes the memory from the persona's context.
-// ============================================
 
 import { useEffect, useMemo, useState } from 'react';
 import { Brain, Trash2, Plus } from 'lucide-react';

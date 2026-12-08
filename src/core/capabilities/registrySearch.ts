@@ -1,4 +1,3 @@
-// ============================================
 // REGISTRY SEARCH: find the right spec, then fetch it safely.
 //
 // The two steps in front of the OpenAPI provider. Search is deterministic
@@ -11,7 +10,6 @@
 // and time bound, no redirects and no credentials. The fetched document then
 // goes to `openapiProvider` exactly as a pasted one would, so admission,
 // effect policy and the install review are unchanged.
-// ============================================
 
 import { isCatalogSpecUrl, isUsableEntry, parseApiIndex, type ApiIndex, type ApiIndexEntry } from './apiIndex';
 import { curatedApi } from './curatedApis';
@@ -144,10 +142,6 @@ export function createApiSearcher(entries: readonly ApiIndexEntry[]): ApiSearche
         }
     };
 }
-
-// ============================================
-// FETCH
-// ============================================
 
 type RegistryFetchCode =
     | 'unsupported_version'

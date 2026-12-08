@@ -1,8 +1,6 @@
-// ============================================
 // FRANKFURTER — ECB FX reference rates
 // Public API, fetched via /api/public from api.frankfurter.dev/v1 (the old
 // api.frankfurter.app address redirects there, and the relay follows no redirect).
-// ============================================
 
 import {
     ApiTypeDefinition,

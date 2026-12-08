@@ -25,7 +25,7 @@ const NORMALIZERS: Record<string, RegisteredApi> = {
 
 const apis = new Map<string, { def: RegisteredApi; defaults: Record<string, unknown> }>();
 for (const provider of API_CATALOG) {
-    const gateway = provider.integration?.gateway;
+    const gateway = provider.gateway;
     if (gateway?.type === 'normalizer') {
         const def = NORMALIZERS[gateway.normalizerId];
         if (def) apis.set(provider.id, { def, defaults: gateway.defaultParams ?? {} });

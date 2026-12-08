@@ -1,9 +1,5 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: ARMORY SIDEBAR
-// ============================================
-
 import { motion } from 'framer-motion';
 import {
     Search,
@@ -181,10 +177,6 @@ export function Sidebar() {
         </aside>
     );
 }
-
-// ============================================
-// INDIVIDUAL BLOCK ITEM
-// ============================================
 
 interface BlockItemProps {
     block: OmniBlockSchema;

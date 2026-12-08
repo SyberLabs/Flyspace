@@ -1,7 +1,3 @@
-// ============================================
-// PROJECT OMNI: POLYMARKET API ROUTE
-// ============================================
-
 import { NextResponse } from 'next/server';
 import { isRecord } from '@/lib/utils';
 

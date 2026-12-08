@@ -1,4 +1,3 @@
-// ============================================
 // PROJECT OMNI: OMNIVAULT — STORAGE ADAPTER (apex A2)
 // IndexedDB-backed async StateStorage for zustand persist. Breaks the
 // localStorage ceiling (~5MB, synchronous, easily wiped) for the core canvas
@@ -17,7 +16,6 @@
 //   version change from another connection (a newer tab's upgrade, or a
 //   deleteDatabase) closes this connection so it is never blocked. The page is
 //   never reloaded under the user. `getVaultHealth` exposes all three.
-// ============================================
 
 import { openDB, type IDBPDatabase } from 'idb';
 import type { StateStorage } from 'zustand/middleware';

@@ -1,9 +1,5 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: DRAG-AND-DROP CANVAS
-// ============================================
-
 import { createElement, useCallback, useState, useEffect, useMemo } from 'react';
 import {
     DndContext,
@@ -243,10 +239,6 @@ export function Canvas({ onBrowseShells }: CanvasProps) {
     );
 }
 
-// ============================================
-// DRAGGABLE BLOCK COMPONENT
-// ============================================
-
 interface DraggableBlockProps {
     id: string;
     isDragging: boolean;
@@ -423,10 +415,6 @@ function DraggableBlock({ id, isDragging, isSelected, onSelect, onClose }: Dragg
         </div>
     );
 }
-
-// ============================================
-// BLOCK CONTENT RENDERER
-// ============================================
 
 interface BlockContentProps {
     block: ReturnType<typeof useBlockStore.getState>['blocks'][0];

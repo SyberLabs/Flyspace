@@ -1,11 +1,9 @@
 'use client';
 
-// ============================================
 // SYBERLABS ATLAS v2: PRODUCT SIGIL
 // A de Jong attractor seeded by the product name (same name, same mark
 // everywhere). Static once drawn; the kit is lazy-loaded so it never weighs
 // on first load, and the canvas is decorative (aria-hidden).
-// ============================================
 
 import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';

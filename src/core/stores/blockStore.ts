@@ -1,8 +1,5 @@
-// ============================================
-// PROJECT OMNI: BLOCK STORE
 // The blocks on the canvas. Persisted to OmniVault so a canvas survives a
 // reload; wires live alongside in wireStore and the two move together.
-// ============================================
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
@@ -49,10 +46,6 @@ export function migrateBlockStore(
     }
     return persisted;
 }
-
-// ============================================
-// BLOCK STORE
-// ============================================
 
 interface BlockState {
     /** Active block instances on the canvas */
