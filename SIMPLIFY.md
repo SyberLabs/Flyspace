@@ -2,8 +2,8 @@
 
 Baseline `3bf65b3` (default branch) → branch `claude/nice-sagan-aqw29m`.
 
-**Round 1 cut 1.08x; round 2 brings the cumulative cut to 1.23x** (non-test LOC
-27,160 → 22,035). See "Round 2" at the end.
+**Round 1 cut 1.08x, round 2 1.23x, round 3 1.28x cumulative** (non-test LOC
+27,160 → 21,257). See "Round 2" and "Round 3" at the end.
 
 ## Before / after
 
@@ -91,15 +91,8 @@ Counted over `git ls-files` `.ts .tsx .mts .mjs .js`, excluding `src/vendor/`, w
 - Not yet enabled:
   - `noUncheckedIndexedAccess` (746 errors)
   - `exactOptionalPropertyTypes` (68 errors)
-- Owner decisions: round 2 (below) made all of the round-1 list except `.env.example`.
-- `.env.example` still lists variables nothing reads. It is left alone under the rule not
-  to touch `.env*` files; the owner should delete these lines: `DECISION_PROVIDER`,
-  `NEXT_PUBLIC_DECISION_PROVIDER`, `KEV_BASE_URL`, `KEV_MODEL`, `KEV_REVISION`,
-  `OMNI_KEV_ENABLED`, `NEXT_PUBLIC_OMNI_KEV_ENABLED`, `OMNI_JEV_ENABLED`,
-  `NEXT_PUBLIC_OMNI_JEV_ENABLED`, `OLLAMA_BASE_URL`, `OMNI_SPEECH_REALTIME_ENABLED`,
-  `OMNI_REGISTRY_JEV_ENABLED`, `OMNI_HOUSE_KEYS`, `OMNI_GOOGLE_CLIENT_ID`,
-  `OMNI_OAUTH_ORIGIN`, `OMNI_DEPLOYMENT_MODE`, `OMNI_AUTH_ISSUER`, `OMNI_AUTH_AUDIENCE`,
-  `OMNI_TRUSTED_PROXY`, `NEXT_PUBLIC_OMNI_DEBUG`.
+- Owner decisions: round 2 made all of the round-1 list; round 3 removed the 20 unread
+  `.env.example` variables.
 
 ## Round 2 (owner-approved cuts)
 
@@ -155,3 +148,58 @@ Verified on Node 24: `npm run typecheck`, `npm run lint` (0 errors), `npm test`
 (87 files, 780 tests), `npm run build`, and `npm run scan:bundle` after a build with
 `--canaries` values in the environment, as CI does (PASS, 14 secrets, 34 files).
 `test:e2e` was not run here; `e2e/golden-path.spec.ts` was updated for the persona change.
+
+## Round 3 (structure, no feature removal)
+
+Same counting method, from round-2 merge `606ed24`. Decision points and CC>10 here are a
+plain `lizard <files>` over the same file list, run on `606ed24` and on this branch
+(round 2 used a different lizard invocation, so compare only within this table).
+
+| Measure | Round-2 merge | Round 3 | Original baseline |
+|---|---|---|---|
+| Code LOC (incl. tests) | 32,990 | 32,267 | 38,428 |
+| Code LOC (non-test) | 22,035 | 21,257 (-3.5%) | 27,160 (cumulative -21.7%, 1.28x) |
+| Files | 257 | 258 | 280 |
+| Decision points (lizard default) | 4,985 | 4,950 | — |
+| Functions over CC 10 (lizard default) | 114 | 111 | — |
+
+Collapses:
+- Data blocks (-333 net lines): each of the six data view files now
+  exports the block itself, fetching through `useFeedBlock`, instead of a props-only view
+  plus a one-caller `*BlockContent` wrapper in `ViewRegistry`. The header, refresh button,
+  body state and "Updated" footer they each repeated are one `FeedFrame`; the OpenAlex and
+  World Bank filters are a field table rendered by `FilterBar`. `ViewRegistry` is now just
+  the id → component table. Enter in any World Bank filter now applies (it did only in the
+  indicator box).
+- Schemas and comments (-445 net lines): `omnidata.schema`'s `ApiCategory` and `api.schema`'s `GatewayCategory` were the same
+  union; one remains. `ApiProvider.integration.gateway` is `ApiProvider.gateway` (every
+  provider had one). Unused `OmniContent` fields dropped.
+  Also gone: the "PROJECT OMNI: X" banner blocks (64 files) and per-field prose that
+  restated field names.
+- `.env.example`: the 20 unread variables listed in round 2 are gone, with the comments
+  that described them. No other `.env*` file was touched.
+- Test restored: `src/core/interaction/adapterBoundary.test.ts` walks the static import
+  graph of each input and data adapter (browser speech, push-to-talk, speech input,
+  speech observation, the Listen/Speak capability, the REST list adapter) and fails if
+  any reaches `src/core/stores/`. A planted store import makes five of them fail; a
+  sixth case checks the walker does see `session.ts`'s store imports.
+- Ratchet: 7 entries removed (ViewRegistry clean on 5 rules, OpenAlexView and
+  WorldBankView on one each).
+
+Verified on Node 22.12 (`.nvmrc`): `npm run typecheck` (0 errors), `npm run lint`
+(0 errors, 3 warnings), `npm test` (88 files, 787 tests: 780 + 7 new), `npm run build`,
+and `npm run scan:bundle` after a canary build as CI does (PASS, 14 secrets, 34 files).
+`build:next` and `test:e2e` were not run.
+
+Why not 2x: about 5,400 of the remaining 21,257 lines are the capability compiler,
+manifest validator, egress checks and key vault (security-critical and frozen by
+AGENTS.md stop conditions), and most of the rest is live product UI. Reaching 13,580
+lines would need user-visible removals. Candidates for the owner, with non-test sizes:
+- Capability install door (OpenAPI compiler, `components/apis`, ApiSearch, registry
+  search, API index): 2,268 lines.
+- Spoken input (speech grammar, intent compiler, push-to-talk, VoiceControl, speech
+  observation and feedback, Listen/Speak capability and block): 1,629 lines.
+- Mind dock and panel, mindStore and mind schema: 1,510 lines.
+- Shell system (ShellPanel, shellStore, templates, shell schema): 1,377 lines.
+- Hacker News, CoinGecko and Polymarket bespoke views with their normalizers and
+  `/api/polymarket` (the generic feed would need REST list entries instead): 1,042 lines.
