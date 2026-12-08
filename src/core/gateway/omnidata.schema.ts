@@ -1,133 +1,40 @@
-// ============================================
-// PROJECT OMNI: OMNI DATA SCHEMA
 // Unified output format for all API responses
-// ============================================
 
-/**
- * API categories for type discrimination
- */
-type ApiCategory =
-    | 'prediction_market'
-    | 'news'
-    | 'market_data'
-    | 'transport'
-    | 'weather'
-    | 'llm'
-    | 'social'
-    | 'bio'
-    | 'developer'
-    | 'custom';
+import type { ApiCategory } from '../schemas/api.schema';
 
-/**
- * Source metadata for any OmniData
- */
 interface OmniSource {
-    /** API provider ID (e.g., 'polymarket', 'coingecko') */
     apiId: string;
-
-    /** Category of the API */
     category: ApiCategory;
-
-    /** When this data was fetched */
     fetchedAt: number;
-
-    /** When this data expires (for caching) */
     expiresAt: number;
 }
 
-/**
- * Generic item in a list (news articles, market predictions, etc.)
- */
+/** One item in a list (news article, market, work); `metadata` holds type-specific fields. */
 export interface OmniItem {
-    /** Unique identifier */
     id: string;
-
-    /** Primary title/label */
     title: string;
-
-    /** Optional description or summary */
     description?: string;
-
-    /** URL to source */
     url?: string;
-
-    /** Image URL */
     image?: string;
-
-    /** Timestamp (milliseconds) */
+    /** Milliseconds. */
     timestamp?: number;
-
-    /** Categorization tags */
     tags?: string[];
-
-    /** Type-specific properties */
     metadata?: Record<string, unknown>;
 }
 
-/**
- * Numeric metrics (prices, stats, counts)
- */
 export interface OmniMetrics {
-    /** Named metric values */
     values: Record<string, number>;
-
-    /** Change indicators */
-    changes?: Record<string, {
-        value: number;
-        direction: 'up' | 'down' | 'stable';
-        period: string;
-    }>;
-
-    /** Timestamp of metrics */
+    changes?: Record<string, { value: number; direction: 'up' | 'down' | 'stable'; period: string }>;
     timestamp: number;
 }
 
-/**
- * Text/media content (LLM responses, documents)
- */
-interface OmniContent {
-    /** Text content */
-    text: string;
-
-    /** Content type */
-    type: 'text' | 'markdown' | 'html' | 'code';
-
-    /** Language (for code) */
-    language?: string;
-
-    /** Token usage (for LLM) */
-    tokens?: {
-        input: number;
-        output: number;
-    };
-
-    /** Role (for chat) */
-    role?: 'user' | 'assistant' | 'system';
-}
-
-/**
- * Unified data output from any API
- * All normalizers convert their responses to this shape
- */
+/** What every normalizer returns. */
 export interface OmniData {
-    /** Source information */
     source: OmniSource;
-
-    /** List of items (news, predictions, flights, etc.) */
     items?: OmniItem[];
-
-    /** Numeric metrics */
     metrics?: OmniMetrics;
-
-    /** Text/content responses */
-    content?: OmniContent;
-
-    /** Error information if fetch failed */
-    error?: {
-        code: string;
-        message: string;
-        retryable: boolean;
-    };
+    content?: { text: string; type: 'text' | 'markdown' | 'html' | 'code' };
+    error?: { code: string; message: string; retryable: boolean };
 }
 
 /** How the gateway fetches and normalizes one API. */
@@ -140,9 +47,6 @@ export interface ApiTypeDefinition<TRaw = unknown> {
     normalizeFn: (raw: TRaw) => OmniData;
 }
 
-/**
- * Create a successful OmniData response
- */
 export function createOmniData(
     apiId: string,
     category: ApiCategory,
@@ -161,9 +65,6 @@ export function createOmniData(
     };
 }
 
-/**
- * Create an error OmniData response
- */
 export function createOmniError(
     apiId: string,
     category: ApiCategory,

@@ -1,8 +1,6 @@
-// ============================================
 // WP-OMNI-01 — typed graph admission.
 // Declared ports are a runtime contract. A wire is an admitted edge,
 // not a line the canvas draws first.
-// ============================================
 
 import type { BlockInstance, PortDataType, PortSchema } from '@/core/schemas/block.schema';
 

@@ -1,7 +1,4 @@
-// ============================================
-// PROJECT OMNI: WIRE STORE
 // Manages data connections between blocks
-// ============================================
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';

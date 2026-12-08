@@ -1,5 +1,4 @@
 import { isRecord } from '@/lib/utils';
-// ============================================
 // PROJECT OMNI: OMNIVAULT — HYDRATION ADMISSION
 // A record read back from the vault is checked against its schema before it
 // becomes state. Until this existed every store hydrated by casting: a blob
@@ -12,7 +11,6 @@ import { isRecord } from '@/lib/utils';
 // interface without updating its shape is a type error, not a silent gap.
 // Union members are checked as their primitive (a `status` is a string): the
 // unions have no runtime form, and a cosmetic value is not worth a record.
-// ============================================
 
 function recordRejection(store: string, id: string | null, reason: string): void {
     console.warn(`[vault] ${store}: dropped persisted record${id ? ` ${id}` : ''}: ${reason}`);

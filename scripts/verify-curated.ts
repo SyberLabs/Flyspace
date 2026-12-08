@@ -1,4 +1,3 @@
-// ============================================
 // FLYSPACE: QUALITY LINE
 //
 //     npm run verify:curated              # report only
@@ -15,7 +14,6 @@
 // one, a keyed operation is "skipped", never "failed".
 //
 // Exit 1 when any operation failed. Nothing is written without --write.
-// ============================================
 
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';

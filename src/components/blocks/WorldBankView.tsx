@@ -1,9 +1,5 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: WORLD BANK INDICATOR VIEW
-// ============================================
-
 import { RefreshCw, TrendingUp, TrendingDown, Circle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { OmniData, OmniItem, OmniMetrics } from '@/core/gateway';

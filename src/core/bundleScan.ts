@@ -1,4 +1,3 @@
-// ============================================
 // PROJECT OMNI: CLIENT BUNDLE SECRET SCAN
 //
 // The security property this whole codebase is arranged around is that a
@@ -21,7 +20,6 @@
 // bundle under `dist/server` runs on the server and may legitimately name the
 // variables; a value in it would be a different defect (a build-time env
 // baked into a Worker), not a browser leak.
-// ============================================
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';

@@ -1,7 +1,4 @@
-// ============================================
-// PROJECT OMNI: WORLD BANK NORMALIZER
 // Converts World Bank indicator data to OmniData
-// ============================================
 
 import {
     ApiTypeDefinition,

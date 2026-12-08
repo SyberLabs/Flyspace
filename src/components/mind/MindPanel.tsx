@@ -119,10 +119,6 @@ export function MindPanel({ isOpen, onClose }: MindPanelProps) {
     );
 }
 
-// ============================================
-// PERSONAS VIEW
-// ============================================
-
 interface PersonasViewProps {
     personas: PersonaConfig[];
     activePersonaId: string;
@@ -153,10 +149,6 @@ function PersonasView({ personas, activePersonaId, onSelect }: PersonasViewProps
         </div>
     );
 }
-
-// ============================================
-// CONTEXT POOLS VIEW
-// ============================================
 
 interface ContextPoolsViewProps {
     pools: ContextPool[];

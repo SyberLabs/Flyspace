@@ -1,9 +1,5 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: GENERIC BLOCK CARD WRAPPER
-// ============================================
-
 import { ReactNode, useState } from 'react';
 import { motion } from 'framer-motion';
 import {

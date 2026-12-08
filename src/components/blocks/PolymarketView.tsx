@@ -1,9 +1,5 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: POLYMARKET BLOCK VIEW
-// ============================================
-
 import { motion } from 'framer-motion';
 import { TrendingUp, TrendingDown, RefreshCw } from 'lucide-react';
 import { PolymarketMarket } from '@/core/schemas/block.schema';

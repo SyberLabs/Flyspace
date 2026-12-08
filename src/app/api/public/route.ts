@@ -1,4 +1,3 @@
-// ============================================
 // KEYLESS PUBLIC PROXY
 // GET /api/public?provider=<id>&...params
 //
@@ -7,7 +6,6 @@
 // hop is bounded (8 s deadline, 1 MB body, redirects not followed) and any
 // upstream failure is a 502 `{ error: { code, message } }`, never a 200 with
 // empty data. See public.providers.ts.
-// ============================================
 
 import { NextRequest, NextResponse } from 'next/server';
 import {

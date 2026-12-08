@@ -1,12 +1,9 @@
-// ============================================
-// KEYLESS PUBLIC PROXY
 //
 // Demo APIs that need no credential. The browser asks OmniOS; OmniOS asks
 // the provider. That hop exists so CORS and User-Agent rules cannot empty
 // a block that is sitting on the canvas.
 //
 // Never add a keyed provider here.
-// ============================================
 
 import 'server-only';
 import { getApiProvider } from '@/core/schemas/api.schema';
@@ -59,7 +56,7 @@ function buildCustomUrl(id: PublicProviderId, params: Params): string | null {
 
 function buildRestListUrl(id: PublicProviderId, params: Params): string | null {
     const provider = getApiProvider(id);
-    const gateway = provider?.integration?.gateway;
+    const gateway = provider?.gateway;
     if (!provider || gateway?.type !== 'rest_list') return null;
 
     const url = new URL(gateway.config.path, provider.baseUrl);
@@ -77,7 +74,7 @@ function buildRestListUrl(id: PublicProviderId, params: Params): string | null {
 
 function headersFor(id: PublicProviderId): Record<string, string> {
     const provider = getApiProvider(id);
-    const gateway = provider?.integration?.gateway;
+    const gateway = provider?.gateway;
     const extra = gateway?.type === 'rest_list' ? gateway.config.headers || {} : {};
     return {
         Accept: 'application/json',

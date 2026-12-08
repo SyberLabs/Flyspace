@@ -1,9 +1,5 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: MAIN APPLICATION
-// ============================================
-
 import { useState, useCallback, useEffect } from 'react';
 import { Canvas } from '@/canvas/Canvas';
 import { Sidebar } from '@/components/Sidebar';

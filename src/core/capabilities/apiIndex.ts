@@ -1,5 +1,4 @@
 import { isRecord } from '@/lib/utils';
-// ============================================
 // API INDEX: the catalog the registry provider searches.
 //
 // A slimmed, dated snapshot of the APIs.guru OpenAPI directory (CC0-1.0),
@@ -11,7 +10,6 @@ import { isRecord } from '@/lib/utils';
 // Staleness is part of the data, not a footnote. Each entry carries the date
 // its spec last changed upstream, and the index records where and when it was
 // built, so the UI can say how old "the right JSON" actually is.
-// ============================================
 
 /** The one host specs are fetched from. Every upstream spec URL is on it today. */
 const CATALOG_SPEC_HOST = 'api.apis.guru';

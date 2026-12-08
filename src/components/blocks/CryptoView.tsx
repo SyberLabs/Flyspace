@@ -1,9 +1,5 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: CRYPTO MARKETS BLOCK VIEW
-// ============================================
-
 import { motion } from 'framer-motion';
 import { TrendingUp, TrendingDown, RefreshCw, ExternalLink } from 'lucide-react';
 import { BlockBodyState, StatusDot } from './BlockSetupCard';

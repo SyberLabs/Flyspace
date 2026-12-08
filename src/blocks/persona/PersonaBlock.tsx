@@ -1,10 +1,7 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: PERSONA BLOCK
 // A persona's wired context and saved conversation. AI answers are off in
 // the public preview, so there is nothing to send.
-// ============================================
 
 import { useEffect, useRef, useCallback } from 'react';
 import { ChevronDown, ChevronUp, Zap, Plug, MessageSquare } from 'lucide-react';

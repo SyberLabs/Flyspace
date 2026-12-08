@@ -1,4 +1,3 @@
-// ============================================
 // PROJECT OMNI: CLIENT BUNDLE SECRET SCAN (CLI)
 //
 //     npm run scan:bundle
@@ -19,7 +18,6 @@
 // values instead of canaries.
 //
 // Exit codes: 0 clean, 1 leak found, 2 the scan could not prove anything.
-// ============================================
 
 import { existsSync } from 'node:fs';
 import path from 'node:path';

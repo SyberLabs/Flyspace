@@ -1,9 +1,5 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: HACKER NEWS BLOCK VIEW
-// ============================================
-
 import { motion } from 'framer-motion';
 import { Zap, MessageCircle, ArrowUp, RefreshCw, User } from 'lucide-react';
 import { cn } from '@/lib/utils';

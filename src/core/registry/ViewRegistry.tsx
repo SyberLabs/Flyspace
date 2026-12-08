@@ -193,7 +193,7 @@ function OmniFeedBlockContent({ instanceId }: { instanceId: string }) {
     const persistParams = useBlockStore(s => s.setParams);
     const block = useBlockStore(s => s.getBlock(instanceId));
     const provider = providerForBlock(block?.schema.block_id ?? '');
-    const gateway = provider?.integration?.gateway;
+    const gateway = provider?.gateway;
     const searchParam = gateway?.type === 'rest_list' ? gateway.config.searchParam : undefined;
     const defaults = gateway?.type === 'rest_list'
         ? gateway.config.defaultParams
@@ -235,10 +235,6 @@ function OmniFeedBlockContent({ instanceId }: { instanceId: string }) {
         />
     );
 }
-
-// ============================================
-// VIEW REGISTRY
-// ============================================
 
 export const BlockViews: Record<string, React.ComponentType<{ instanceId: string }>> = {
     // Truth Blocks

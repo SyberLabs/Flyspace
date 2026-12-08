@@ -1,9 +1,6 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: WIRE HANDLE
 // Unified draggable port with type indicators
-// ============================================
 
 import { useState, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';

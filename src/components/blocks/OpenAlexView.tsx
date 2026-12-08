@@ -1,9 +1,5 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: OPENALEX WORKS VIEW
-// ============================================
-
 import { motion } from 'framer-motion';
 import { BookOpen, ExternalLink, RefreshCw, Clock } from 'lucide-react';
 import { formatRelativeTime } from '@/lib/utils';

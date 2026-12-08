@@ -1,4 +1,3 @@
-// ============================================
 // PROJECT OMNI: BUILD THE API INDEX
 //
 //     npm run catalog:build
@@ -16,7 +15,6 @@
 // API that gives you something to place from one that compiles to nothing.
 // A spec whose URL and update date match the previous index keeps its count
 // without a download. `--no-compile` skips this step.
-// ============================================
 
 import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';

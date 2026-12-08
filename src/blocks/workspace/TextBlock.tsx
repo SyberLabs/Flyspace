@@ -1,9 +1,6 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: TEXT NOTE BLOCK
 // Markdown notes with preview toggle
-// ============================================
 
 import { useState, useCallback } from 'react';
 import { useBlockStore } from '@/core/stores';

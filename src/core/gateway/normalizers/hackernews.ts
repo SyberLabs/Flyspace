@@ -1,8 +1,5 @@
-// ============================================
-// PROJECT OMNI: HACKER NEWS NORMALIZER
 // Converts HN API responses to OmniData
 // Public API - no auth required
-// ============================================
 
 import {
     ApiTypeDefinition,

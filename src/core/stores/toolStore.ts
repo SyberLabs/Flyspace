@@ -1,13 +1,6 @@
-// ============================================
-// PROJECT OMNI: TOOL STORE
 // Global state for Shell/Canvas tools
-// ============================================
 
 import { create } from 'zustand';
-
-// ============================================
-// TYPES
-// ============================================
 
 type ToolType = 'navigate' | 'highlighter';
 
@@ -28,10 +21,6 @@ interface ToolActions {
 }
 
 type ToolStore = ToolState & ToolActions;
-
-// ============================================
-// STORE
-// ============================================
 
 export const useToolStore = create<ToolStore>((set) => ({
     // Initial State

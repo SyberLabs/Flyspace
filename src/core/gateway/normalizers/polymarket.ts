@@ -1,8 +1,5 @@
-// ============================================
-// PROJECT OMNI: POLYMARKET NORMALIZER
 // Converts Polymarket API responses to OmniData
 // Uses Gamma API for market discovery
-// ============================================
 
 import {
     ApiTypeDefinition,

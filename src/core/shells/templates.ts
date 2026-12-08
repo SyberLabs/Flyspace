@@ -1,10 +1,7 @@
-// ============================================
-// PROJECT OMNI: SHELL TEMPLATES
 // Code-defined, built-in shell templates for the Shell Store.
 // Each template is an opinionated, preconfigured thinking environment that
 // instantiates into a fresh shell. Templates reference registry block_ids and
 // use *placeholder* instance ids that are remapped to fresh ids on instantiate.
-// ============================================
 
 import type { PersonaType, AestheticTheme } from '@/core/schemas/shell.schema';
 
@@ -38,11 +35,8 @@ export interface ShellTemplate {
     connections: TemplateConnection[];
 }
 
-// ============================================
-// INVESTOR SHELL
 // Keyless markets + signals wired into Analyst → Strategist.
 // All block_ids below are registered in BlockRegistry.ts.
-// ============================================
 
 const INVESTOR_SHELL: ShellTemplate = {
     id: 'tmpl_investor',
@@ -73,11 +67,8 @@ const INVESTOR_SHELL: ShellTemplate = {
     ],
 };
 
-// ============================================
-// RESEARCHER SHELL
 // Keyless papers + tech signal + prediction markets into a Researcher,
 // with Memory on the canvas so recollection is a wire, not a hidden toggle.
-// ============================================
 
 const RESEARCHER_SHELL: ShellTemplate = {
     id: 'tmpl_researcher',
@@ -103,11 +94,8 @@ const RESEARCHER_SHELL: ShellTemplate = {
     ],
 };
 
-// ============================================
-// WORLD WATCH SHELL
 // The remaining keyless connectors on one canvas — weather, quakes,
 // Wikipedia, FX, GitHub — so a demo does not depend on markets alone.
-// ============================================
 
 const WORLD_WATCH_SHELL: ShellTemplate = {
     id: 'tmpl_world_watch',
@@ -134,10 +122,6 @@ const WORLD_WATCH_SHELL: ShellTemplate = {
         { sourceRef: 'github', targetRef: 'analyst' },
     ],
 };
-
-// ============================================
-// REGISTRY
-// ============================================
 
 /** All built-in shell templates, in display order. */
 export const SHELL_TEMPLATES: ShellTemplate[] = [

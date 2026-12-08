@@ -1,7 +1,5 @@
-// ============================================
 // WP-OMNI-03 — modality-neutral spatial types.
 // Sensor output is evidence. A command is what validation admitted.
-// ============================================
 
 export type InputModality = 'pointer' | 'speech';
 

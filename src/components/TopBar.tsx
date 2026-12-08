@@ -1,9 +1,6 @@
 'use client';
 
-// ============================================
-// PROJECT OMNI: TOP BAR (Refined)
 // Clean separation: Logo | Tools | Command | Status | Settings
-// ============================================
 
 import {
     Command,
