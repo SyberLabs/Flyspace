@@ -20,10 +20,11 @@ browser's IndexedDB unless the visitor saves an account backup (below).
 | `GET /api/polymarket` | Polymarket markets |
 | `POST /api/llm`, `POST /api/jev-persona`, `POST /api/capability-broker`, `POST /api/registry-intent`, `GET /api/inference-runs` | always 503 |
 
-The 503 routes are one-line stubs that no client calls. They stay only because
-`.github/workflows/deploy-preview.yml` asserts those answers after every deploy
-and rolls back otherwise. Remove a stub only together with its check in that
-workflow.
+The 503 routes are one-line stubs that no client calls. They stay because the
+manual post-deploy checks below assert those answers on the live host after
+every deploy, and a release that fails them is rolled back. Remove a stub only
+together with its check in "After every deploy: check, then roll back on
+failure".
 
 ## Deploying the preview
 
@@ -48,29 +49,70 @@ a rebuild at the same commit runs the same command on the same source and
 nothing more. `next build` remains only as the server the Playwright golden
 path drives (`npm run build:next`); nothing deploys it.
 
-Then check the routes above against `https://omni.syberlabs.io`.
-`workers.dev` and preview URLs are off, so the custom domain is the only
-address. To undo a bad release, `npx wrangler rollback` restores the prior
-version.
+### After every deploy: check, then roll back on failure
 
-### Automatic deploys (off until enabled)
+No workflow checks or rolls back a release any more. The person who runs
+`npm run deploy:vinext` owns both steps, and does them straight after the
+upload. They are the checks and the rollback that the removed
+`deploy-preview.yml` ran, with the same routes, statuses and timing.
 
-`.github/workflows/deploy-preview.yml` runs the steps above after CI passes
-on a push to `main`, or by hand from the Actions tab. It does nothing until an
-admin sets all of these in the repository:
+`workers.dev` and preview URLs are off, so the custom domain
+`https://omni.syberlabs.io` is the only address. Each request carries the
+header `Origin: https://omni.syberlabs.io`, the header
+`content-type: application/json` and the body `{}`, and must answer with:
 
-- variable `DEPLOY_PREVIEW` = `true`
-- variable `CLOUDFLARE_ACCOUNT_ID`: the account that owns the `omni-os` Worker.
-  `wrangler.jsonc` names none, and a person logged in to two accounts must
-  choose; the first deploy went to the account of the person who ran it.
-- secret `CLOUDFLARE_API_TOKEN`: a token that can edit Workers scripts and the
-  `omni.syberlabs.io` route in that account. Create it for this use only.
-- optionally, required reviewers on the `preview-deploy` environment, so each
-  release waits for a person.
+| Request | Expected status |
+|---------|-----------------|
+| `GET /` | 200 |
+| `POST /api/llm` | 503 |
+| `POST /api/jev-persona` | 503 |
+| `POST /api/capability-broker` | 503 |
+| `POST /api/registry-intent` | 503 |
+| `GET /api/inference-runs` | 503 |
 
-After the upload it runs the route checks and `wrangler rollback` if any fails.
-Status: implemented and tested for its check script and YAML; not yet run on a
-runner, because no token is configured.
+A new version can take a few seconds to reach every edge, so a failed round is
+retried: up to six rounds, ten seconds apart, about a minute in all. The
+release passes as soon as one round passes all six checks. This runs them:
+
+```bash
+PREVIEW_URL=https://omni.syberlabs.io
+check() {  # method path expected-status
+  code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -X "$1" \
+    -H "Origin: $PREVIEW_URL" -H 'content-type: application/json' -d '{}' "$PREVIEW_URL$2")
+  echo "$1 $2 -> $code (want $3)"
+  [ "$code" = "$3" ]
+}
+verify() {
+  check GET / 200 &&
+  check POST /api/llm 503 &&
+  check POST /api/jev-persona 503 &&
+  check POST /api/capability-broker 503 &&
+  check POST /api/registry-intent 503 &&
+  check GET /api/inference-runs 503
+}
+result=FAILED
+for attempt in 1 2 3 4 5 6; do
+  if verify; then result=passed; break; fi
+  echo "attempt $attempt failed; retrying"
+  sleep 10
+done
+echo "post-deploy checks: $result"
+```
+
+If no round passes and the upload itself succeeded, roll back before doing
+anything else: a wrong answer can mean the live host serves a paid route.
+`npx wrangler rollback` restores the prior version:
+
+```bash
+npx wrangler rollback --name omni-os --message "Rollback, release <sha> failed its post-deploy checks" --yes
+```
+
+`<sha>` is the commit you deployed. If the upload failed, the prior version is
+still live and there is nothing to roll back.
+
+### Automatic deploys
+
+The `deploy-preview.yml` workflow was removed on 2026-12-06 (it never ran: `DEPLOY_PREVIEW` was never set). The preview deploys by hand with the steps above.
 
 ## What CI already guarantees
 
