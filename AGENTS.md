@@ -72,9 +72,8 @@ Docs-only changes still run the checks that a docs edit can break (at least
   naming, preference, or speculative hardening. A defect is something that
   would ship a bug, a security hole, data loss, a broken build, or a failing
   test. An unanswered thread is a merge blocker. When the author session is
-  gone, `.github/workflows/codex-feedback.yml` answers in its place (Sonnet,
-  bounded turns, two rounds per PR) and arms auto-merge. Humans review the
-  product, not the PR.
+  gone, the thread waits for the next author session or a human; no workflow
+  answers it. Humans review the product, not the PR.
 - Do not edit files that another open work package owns. If two packages touch
   `APEX_PLAN.md` or `FINDINGS.md`, sequence them.
 - A PR body states: objective, what changed, what did not, tests run,
